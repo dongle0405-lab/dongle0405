@@ -943,9 +943,22 @@
       return chosen;
     }
 
-    /* Preview & execute FIA dry tire return rule (#4): most-worn used dry sets first, never return Q3-reserved Soft during FP */
-    function getSetsToReturn(alloc, countToReturn) {
+    /* Preview & execute FIA Practice tire return rule:
+       - Dry FP: return 2 (or 1 on Sprint) most-worn dry sets, never touching Q3-reserved Soft.
+       - Wet FP (FIA Art. 30.5): dry slicks are preserved! Return 1 used (or fresh) Inter/Wet set instead. */
+    function getSetsToReturn(alloc, countToReturn, isWetSession = false) {
       const picks = [];
+      if (isWetSession) {
+        const usedWet = alloc.filter(t => !t.returned && t.used && ['I', 'W'].includes(t.compound)).sort((a, b) => a.life - b.life);
+        if (usedWet.length > 0) {
+          picks.push(usedWet[0]);
+        } else {
+          const freshWet = alloc.filter(t => !t.returned && !t.used && ['I', 'W'].includes(t.compound))
+            .sort((a, b) => ({ I: 0, W: 1 }[a.compound] - { I: 0, W: 1 }[b.compound]));
+          if (freshWet.length > 0) picks.push(freshWet[0]);
+        }
+        return picks;
+      }
       const usedDry = alloc.filter(t => !t.returned && !t.q3Reserved && t.used && ['S', 'M', 'H'].includes(t.compound)).sort((a, b) => a.life - b.life);
       for (const t of usedDry) { if (picks.length < countToReturn) picks.push(t); }
       if (picks.length < countToReturn) {
@@ -956,8 +969,8 @@
       return picks;
     }
 
-    function returnDryTiresAfterSession(alloc, countToReturn) {
-      const picks = getSetsToReturn(alloc, countToReturn);
+    function returnDryTiresAfterSession(alloc, countToReturn, isWetSession = false) {
+      const picks = getSetsToReturn(alloc, countToReturn, isWetSession);
       picks.forEach(t => { t.returned = true; });
       return picks;
     }
@@ -1152,12 +1165,23 @@
       let totalScore = 0;
 
       const stratLv = (G.manager && G.manager.perks ? G.manager.perks.strategist : 0);
+      // Realistic driver/engineer feedback uncertainty: wider bands & subtle edge noise
+      // Early stints have slightly noisier perception; shrinks with Race Engineer setupBonus & stint count
+      const noiseAmp = Math.max(0.8, 3.2 - (re.setupBonus || 5) * 0.14 - pr.totalStints * 0.35);
       keys.forEach(k => {
         const diff = pr.sliders[k] - pr.ideal[k], absDiff = Math.abs(diff);
-        let grade = '부적합', score = Math.max(20, 52 - absDiff), hint = diff > 0 ? '크게 낮추기 ↓↓' : '크게 높이기 ↑↑';
-        if (absDiff <= 2) { grade = '최적'; score = absDiff <= 1 ? 100 : 98; hint = '완벽함'; }
-        else if (absDiff <= 6) { grade = '우수'; score = 94 - (absDiff - 2) * 3; hint = diff > 0 ? '조금 낮추기 ↓' : '조금 높이기 ↑'; }
-        else if (absDiff <= 13) { grade = '보통'; score = 78 - (absDiff - 6) * 3; hint = diff > 0 ? '낮추기 ↓' : '높이기 ↑'; }
+        const perceivedAbs = Math.max(0, absDiff + (Math.random() * 2 - 1) * noiseAmp);
+        let grade = '부적합', score = Math.max(18, Math.round(54 - absDiff * 0.95));
+        let hint = diff > 0 ? '크게 낮추기 ↓↓' : '크게 높이기 ↑↑';
+        if (absDiff <= 2) {
+          grade = '최적'; score = absDiff <= 1 ? 100 : 96; hint = '최적 구간';
+        } else if (perceivedAbs <= 9) {
+          grade = '양호'; score = Math.max(76, Math.round(93 - (absDiff - 2) * 2.4));
+          hint = diff > 0 ? '살짝 낮추기 ↓' : '살짝 높이기 ↑';
+        } else if (perceivedAbs <= 22) {
+          grade = '불균형'; score = Math.max(52, Math.round(76 - (absDiff - 9) * 1.8));
+          hint = diff > 0 ? '낮추기 ↓' : '높이기 ↑';
+        }
         feedback[k] = { grade, hint, score };
         totalScore += score;
       });
@@ -1357,9 +1381,12 @@
       if (['FP1', 'FP2', 'FP3'].includes(G.phase)) {
         if (!_pendingPracticeAdvance) {
           const retCount = rd.sprint ? 1 : 2;
-          const r0 = returnDryTiresAfterSession(G.weekend.tires[0], retCount);
-          returnDryTiresAfterSession(G.weekend.tires[1], retCount);
-          const names = r0.map(t => `${t.used ? 'U' : 'N'} ${t.compound}`).join(', ');
+          const isWetPr = G.weekend.weather.practice === '비';
+          const r0 = returnDryTiresAfterSession(G.weekend.tires[0], retCount, isWetPr);
+          returnDryTiresAfterSession(G.weekend.tires[1], retCount, isWetPr);
+          const names = r0.length
+            ? r0.map(t => `${t.used ? 'U' : 'N'} ${t.compound}`).join(', ') + (isWetPr ? ' (우천 규정 · 드라이 슬릭 보존)' : '')
+            : '없음';
           render();
           openPracticeResultModal(G.phase, names);
           return;
@@ -4567,8 +4594,9 @@
       const rd = getCurrentRound(), pDrivers = getPlayerDrivers(), dIdx = G.selectedDriverIdx, drv = pDrivers[dIdx], pr = G.weekend.practice[dIdx];
       const alloc = G.weekend.tires[dIdx], tStats = getTireStats(alloc), curStat = tStats[pr.selectedTire];
       const retCount = rd.sprint ? 1 : 2;
-      const toReturn = getSetsToReturn(alloc, retCount);
-      const returnPreviewTxt = toReturn.map(t => `${t.used ? `USED ${t.compound}(${t.life}%)` : `NEW ${t.compound}`}`).join(' + ');
+      const isWetPrUI = G.weekend.weather.practice === '비';
+      const toReturn = getSetsToReturn(alloc, retCount, isWetPrUI);
+      const returnPreviewTxt = toReturn.length ? toReturn.map(t => `${t.used ? `USED ${t.compound}(${t.life}%)` : `NEW ${t.compound}`}`).join(' + ') : '없음';
 
       const sliderDefs = [{ k: 'fw', label: '프론트 윙' }, { k: 'rw', label: '리어 윙' }, { k: 'susp', label: '서스펜션' }, { k: 'camber', label: '타이어 캠버' }, { k: 'bb', label: '브레이크 밸런스' }];
 
@@ -4582,7 +4610,7 @@
               <span class="text-warmGray">(${rd.sprint ? '스프린트 6S·3M·2H 권장' : ((CIRCUIT_TIRE_PREF[rd.shape] || 'M') === 'H' ? '예선 전 4S·1M·2H 권장' : '예선 전 4S·2M·1H 권장')})</span>
             </div>
             <div class="text-[11px] text-amber-200/90 bg-amber-950/40 border border-amber-500/30 rounded px-2 py-1">
-              ${uiIcon('clipboard', 'w-3.5 h-3.5 mr-1 text-warmGray')}<strong>FIA 반납 예정(${drv.code}):</strong> ${returnPreviewTxt} <span class="text-warmGray">(가장 많이 쓴 중고 드라이부터)</span>
+              ${uiIcon('clipboard', 'w-3.5 h-3.5 mr-1 text-warmGray')}<strong>FIA 반납 예정(${drv.code}):</strong> ${returnPreviewTxt} <span class="text-warmGray">${isWetPrUI ? '(우천 세션 · 드라이 슬릭 보존, 우천 1세트 반납)' : '(가장 많이 쓴 중고 드라이부터)'}</span>
             </div>
             ${G.phase === 'FP1' ? (() => {
               ensureGameDefaults();
