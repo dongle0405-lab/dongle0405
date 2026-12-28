@@ -601,7 +601,7 @@
     let G = null;
     let titleStep = 'landing'; // 'landing' | 'name' | 'select'
     let titleMode = 'direct';
-    let careerForm = { managerName: '', bgId: 'rookie', appliedTeams: {} };
+    let careerForm = { managerName: '', bgId: 'rookie', appliedTeams: {}, appsLeft: 3 };
 
     let qualiTimer = null;
     let raceSim = null;
@@ -1329,7 +1329,7 @@
 
       G = {
         started: true, managerName, bgName, teamId, season: 2026, roundIdx: 0, date: '2026-02-24', phase: 'OFFTRACK',
-        cash: playerTeam.cash, costCapLimit: 215.0, costCapUsed: 38.0, boardConfidence: 72, firedWarning: false, gameOver: false,
+        cash: playerTeam.cash, costCapLimit: 215.0, costCapUsed: 38.0, boardConfidence: Math.max(45, 72 - ((contractOpts && contractOpts.confPenalty) || 0)), firedWarning: false, gameOver: false,
         atr: { ...getAtrAllocationForRank(playerTeam.targetRank), period: 1 },
         teams, drivers, staff, activeDesigns: [], partInventory,
         ledger: [{ date: '2026-02-24', cat: '초기 예산', desc: '2026 시즌 운영 자금 배정', amount: playerTeam.cash }],
@@ -4782,18 +4782,36 @@
             `).join('')}
           </div>
         </div>
+        <div class="f1-card p-3 mb-2.5 flex items-center justify-between gap-2 border-amber-400/35">
+          <div>
+            <div class="text-xs font-black text-warmWhite">이력서 잔여 지원 기회: <span class="${(careerForm.appsLeft ?? 3) > 1 ? 'text-emerald-300' : ((careerForm.appsLeft ?? 3) === 1 ? 'text-amber-300' : 'text-red-400')} tabular-nums">${careerForm.appsLeft ?? 3} / 3회</span></div>
+            <div class="text-[10.5px] text-warmGray">무분별한 중복 지원은 불가합니다. 합격 확률을 보고 신중히 3팀을 고르세요.</div>
+          </div>
+          ${(careerForm.appsLeft ?? 3) < 3 ? `<button onclick="window._resetCareerApps()" class="shrink-0 px-2.5 py-1.5 rounded bg-white/10 text-[10.5px] font-bold text-warmGray">초기화</button>` : ''}
+        </div>
+        ${(careerForm.appsLeft ?? 3) <= 0 ? `
+          <div class="f1-card p-3.5 mb-2.5 border-red-500/50 bg-red-950/30 space-y-2">
+            <div class="text-xs font-black text-red-300">지원 기회 소진 — 긴급 공석 구제 오퍼 도착</div>
+            <p class="text-[11px] text-warmGray">3차례 서류 탈락 후, 개막 직전 감독직이 비어 있던 <strong>Cadillac</strong> 이사회에서 최저 연봉 조건의 긴급 부임을 제안했습니다.</p>
+            <button onclick="window._acceptEmergencyOffer()" class="btn-racing w-full min-h-[42px] bg-f1red text-white text-xs font-black rounded"><span>Cadillac 긴급 오퍼 수락 (부임 협상) ▶</span></button>
+          </div>
+        ` : ''}
         <div class="space-y-2">
           ${TEAMS_DATA.map(t => {
             const dList = DRIVERS_DATA.filter(d => d.teamId === t.id);
-            const chance = calcHireChance(t, bg), rejected = careerForm.appliedTeams[t.id] === 'rejected';
+            const chance = calcHireChance(t, bg);
+            const st = careerForm.appliedTeams[t.id];
+            const rejected = st === 'rejected' || st === 'withdrawn';
+            const outOfApps = (careerForm.appsLeft ?? 3) <= 0;
+            const btnLabel = st === 'withdrawn' ? '오퍼 철회' : (st === 'rejected' ? '서류 탈락' : (outOfApps ? '기회 소진' : '이력서 제출'));
             return `
               <div class="f1-card p-3 flex items-center justify-between gap-2" style="border-left: 3px solid ${t.color}">
                 <div class="min-w-0">
-                  <div class="text-sm font-black truncate">${t.name} <span class="text-[10px] font-mono text-warmGray">목표 P${t.targetRank}</span></div>
+                  <div class="text-sm font-black truncate flex items-center gap-1.5">${teamLogoSvg(t.id, 'sm')}<span class="truncate">${t.name}</span> <span class="text-[10px] font-mono text-warmGray shrink-0">목표 P${t.targetRank}</span></div>
                   <div class="text-[11px] text-warmGray truncate">${dList.map(d => d.name).join(' · ')}</div>
                   <div class="text-[11px] text-warmGray mt-0.5">합격 확률: <strong class="${chance >= 75 ? 'text-emerald-300' : (chance >= 30 ? 'text-amber-300' : 'text-red-400')}">${chance}%</strong></div>
                 </div>
-                <button onclick="window._applyTeam('${t.id}')" ${rejected ? 'disabled' : ''} class="shrink-0 min-h-[40px] px-3.5 rounded text-xs font-bold ${rejected ? 'bg-red-950/50 text-red-300/60' : 'bg-f1red text-white'}">${rejected ? '서류 탈락' : '이력서 제출'}</button>
+                <button onclick="window._applyTeam('${t.id}')" ${rejected || outOfApps ? 'disabled' : ''} class="shrink-0 min-h-[40px] px-3.5 rounded text-xs font-bold ${rejected ? 'bg-red-950/50 text-red-300/60' : (outOfApps ? 'bg-white/5 text-warmGray opacity-50' : 'bg-f1red text-white')}">${btnLabel}</button>
               </div>
             `;
           }).join('')}
@@ -4824,81 +4842,110 @@
     };
     window._setTitleMode = function (m) { titleMode = m; SFX.click(); render(); };
     window._setMgrName = function (v) { careerForm.managerName = v; };
-    window._setCareerBg = function (id) { careerForm.bgId = id; careerForm.appliedTeams = {}; SFX.click(); render(); };
+    window._setCareerBg = function (id) {
+      if ((careerForm.appsLeft ?? 3) < 3) { showToast('이미 이력서를 제출했습니다. 경력을 바꾸려면 [초기화]를 누르세요.', 'warn'); return; }
+      careerForm.bgId = id; careerForm.appliedTeams = {}; careerForm.appsLeft = 3; SFX.click(); render();
+    };
+    window._resetCareerApps = function () { careerForm.appliedTeams = {}; careerForm.appsLeft = 3; SFX.click(); showToast('지원 기록을 초기화했습니다 (잔여 3회).', 'info'); render(); };
+    window._acceptEmergencyOffer = function () {
+      openManagerContractModal('cadillac', careerForm.managerName || '감독', '긴급 공석 부임', false, { wealth: 0.5, rep: 30, emergency: true });
+    };
     window._applyTeam = function (teamId) {
+      if ((careerForm.appsLeft ?? 3) <= 0) { showToast('이력서 지원 기회(3회)를 모두 사용했습니다.', 'danger'); return; }
       const team = TEAMS_DATA.find(t => t.id === teamId), bg = CAREER_BACKGROUNDS.find(b => b.id === careerForm.bgId);
+      careerForm.appsLeft = Math.max(0, (careerForm.appsLeft ?? 3) - 1);
       if (Math.random() * 100 <= calcHireChance(team, bg)) {
         SFX.confirm();
-        openModal(`<div class="text-center space-y-3"><div class="flex justify-center">${uiIcon('trophy', 'w-9 h-9 text-amber-300')}</div><h3 class="text-lg font-black text-emerald-300">${team.name} 면접 합격!</h3><p class="text-xs text-warmGray">${team.name} 보드진이 <strong>${careerForm.managerName || '감독'}</strong>님께 팀 대표직을 제안했습니다.</p><button onclick="window._acceptOffer('${team.id}')" class="btn-racing w-full min-h-[46px] bg-f1red text-white font-bold text-sm rounded"><span>계약 서명 및 부임 ▶</span></button></div>`);
-      } else { careerForm.appliedTeams[teamId] = 'rejected'; SFX.alert(); showToast(`${team.name} 서류 탈락 — 다른 팀에 지원하세요.`, 'warn'); render(); }
+        openModal(`<div class="text-center space-y-3"><div class="flex justify-center">${uiIcon('trophy', 'w-9 h-9 text-amber-300')}</div><h3 class="text-lg font-black text-emerald-300">${team.name} 면접 합격!</h3><p class="text-xs text-warmGray">${team.name} 보드진이 <strong>${careerForm.managerName || '감독'}</strong>님께 팀 대표직을 제안했습니다.</p><button onclick="window._acceptOffer('${team.id}')" class="btn-racing w-full min-h-[46px] bg-f1red text-white font-bold text-sm rounded"><span>연봉 협상 및 부임 ▶</span></button></div>`);
+      } else {
+        careerForm.appliedTeams[teamId] = 'rejected';
+        SFX.alert();
+        showToast(`${team.name} 서류 탈락 (남은 지원 기회: ${careerForm.appsLeft}회)`, 'warn');
+        render();
+      }
     };
     let mgrNegState = null;
     function openManagerContractModal(teamId, mgrName, bgName, isRenewal = false, carryOver = null) {
       const team = TEAMS_DATA.find(t => t.id === teamId) || getPlayerTeam();
-      const baseSal = team.tier === 3 ? 3.5 : (team.tier === 2 ? 2.2 : 1.2);
+      const rawBase = team.tier === 3 ? 3.5 : (team.tier === 2 ? 2.2 : 1.2);
+      const baseSal = (carryOver && carryOver.emergency) ? 0.8 : rawBase;
       const rep = carryOver ? carryOver.rep : (team.tier === 3 ? 80 : (team.tier === 2 ? 55 : 35));
       mgrNegState = {
         teamId: team.id, teamName: team.name, teamColor: team.color, targetRank: team.targetRank,
         mgrName, bgName, isRenewal, carryOver, rep,
-        baseSal, salary: baseSal, bonus: +(baseSal * 0.5).toFixed(2), years: 2
+        baseSal, salary: baseSal, bonus: +(baseSal * 0.5).toFixed(2), years: 2,
+        patience: 3, maxPatience: 3, confPenalty: 0, ultimatum: false
       };
       renderManagerContractModal();
     }
 
     function renderManagerContractModal() {
       const m = mgrNegState;
+      const negAttr = (G && G.manager && G.manager.attrs && G.manager.attrs.negotiation) ? G.manager.attrs.negotiation : 58;
       const ratio = (m.salary + m.bonus * 0.4) / (m.baseSal * 1.2);
-      const acceptProb = Math.max(15, Math.min(98, Math.round(92 - (ratio - 1) * 85 + (m.rep - 50) * 0.25)));
+      const acceptProb = m.ultimatum ? 100 : Math.max(8, Math.min(97, Math.round(90 - (ratio - 1) * 95 + (m.rep - 50) * 0.22 + (negAttr - 58) * 0.3)));
+      const moodTxt = acceptProb >= 75 ? '안정적 · 수락 유력' : (acceptProb >= 45 ? '다소 무리 · 거절 위험' : '과도한 요구 · 결렬 주의');
+      const pips = Array.from({ length: m.maxPatience }, (_, i) => `<span class="h-1.5 flex-1 rounded-full ${i < m.patience ? (m.patience === 1 ? 'bg-red-400' : 'bg-emerald-400') : 'bg-white/15'}"></span>`).join('');
+
       openModal(`
         <div class="space-y-3">
           <div class="flex items-center justify-between">
             <span class="px-2 py-0.5 rounded text-[10px] font-black text-white" style="background:${m.teamColor}">${m.teamName}</span>
             <span class="text-xs font-mono text-amber-300">감독 평판 ${m.rep}</span>
           </div>
-          <h3 class="text-lg font-black">${m.isRenewal ? '시즌 재계약 · 연봉 협상' : '감독 부임 계약 · 연봉 협상'}</h3>
-          <p class="text-xs text-warmGray">목표: 컨스트럭터 <strong>P${m.targetRank} 이내</strong>. 연봉은 매 경기 개인 자산으로 지급되며 감독 역량 연수·사기 진작·명성 투자에 사용할 수 있습니다.</p>
+          <h3 class="text-lg font-black">${m.ultimatum ? '이사회 최후통첩 조건' : (m.isRenewal ? '시즌 재계약 · 연봉 협상' : '감독 부임 계약 · 연봉 협상')}</h3>
+          <p class="text-xs text-warmGray">목표: 컨스트럭터 <strong>P${m.targetRank} 이내</strong>. 거절당할 때마다 <strong>인내심 -1 & 초기 보드 신뢰도 -5%</strong>가 누적되며, 인내심 소진 시 협상이 결렬됩니다.</p>
+
+          <div class="p-2.5 rounded bg-[#141312] border border-white/10 space-y-1.5">
+            <div class="flex justify-between items-center text-[11px]">
+              <span class="font-bold text-warmGray">이사회 인내심</span>
+              <span class="font-black ${m.patience <= 1 ? 'text-red-400' : 'text-emerald-300'} tabular-nums">${m.patience} / ${m.maxPatience}</span>
+            </div>
+            <div class="flex gap-1.5">${pips}</div>
+            ${m.confPenalty > 0 ? `<div class="text-[10.5px] text-red-300 font-bold">누적 페널티: 부임 초기 보드 신뢰도 -${m.confPenalty}%</div>` : ''}
+          </div>
 
           <div class="p-3 rounded bg-panelLight border border-white/10 space-y-2.5 text-xs">
             <div class="flex items-center justify-between">
               <span class="text-warmGray font-bold">희망 연봉</span>
               <div class="flex items-center gap-2">
-                <button onclick="window._stepMgrNeg('salary', -0.2)" class="w-8 h-8 rounded bg-white/10 font-black">−</button>
+                <button ${m.ultimatum ? 'disabled' : ''} onclick="window._stepMgrNeg('salary', -0.2)" class="w-8 h-8 rounded bg-white/10 font-black ${m.ultimatum ? 'opacity-35' : ''}">−</button>
                 <span class="font-mono font-black text-amber-300 w-16 text-center">${fmtMoney(m.salary)}</span>
-                <button onclick="window._stepMgrNeg('salary', 0.2)" class="w-8 h-8 rounded bg-white/10 font-black">+</button>
+                <button ${m.ultimatum ? 'disabled' : ''} onclick="window._stepMgrNeg('salary', 0.2)" class="w-8 h-8 rounded bg-white/10 font-black ${m.ultimatum ? 'opacity-35' : ''}">+</button>
               </div>
             </div>
             <div class="flex items-center justify-between">
               <span class="text-warmGray font-bold">목표 달성 보너스</span>
               <div class="flex items-center gap-2">
-                <button onclick="window._stepMgrNeg('bonus', -0.2)" class="w-8 h-8 rounded bg-white/10 font-black">−</button>
+                <button ${m.ultimatum ? 'disabled' : ''} onclick="window._stepMgrNeg('bonus', -0.2)" class="w-8 h-8 rounded bg-white/10 font-black ${m.ultimatum ? 'opacity-35' : ''}">−</button>
                 <span class="font-mono font-black text-emerald-300 w-16 text-center">${fmtMoney(m.bonus)}</span>
-                <button onclick="window._stepMgrNeg('bonus', 0.2)" class="w-8 h-8 rounded bg-white/10 font-black">+</button>
+                <button ${m.ultimatum ? 'disabled' : ''} onclick="window._stepMgrNeg('bonus', 0.2)" class="w-8 h-8 rounded bg-white/10 font-black ${m.ultimatum ? 'opacity-35' : ''}">+</button>
               </div>
             </div>
             <div class="flex items-center justify-between">
               <span class="text-warmGray font-bold">계약 기간</span>
               <div class="flex items-center gap-2">
-                <button onclick="window._stepMgrNeg('years', -1)" class="w-8 h-8 rounded bg-white/10 font-black">−</button>
+                <button ${m.ultimatum ? 'disabled' : ''} onclick="window._stepMgrNeg('years', -1)" class="w-8 h-8 rounded bg-white/10 font-black ${m.ultimatum ? 'opacity-35' : ''}">−</button>
                 <span class="font-mono font-black w-16 text-center">${m.years}년</span>
-                <button onclick="window._stepMgrNeg('years', 1)" class="w-8 h-8 rounded bg-white/10 font-black">+</button>
+                <button ${m.ultimatum ? 'disabled' : ''} onclick="window._stepMgrNeg('years', 1)" class="w-8 h-8 rounded bg-white/10 font-black ${m.ultimatum ? 'opacity-35' : ''}">+</button>
               </div>
             </div>
             <div class="pt-2 border-t border-white/10 flex justify-between items-center">
-              <span class="text-warmGray">보드진 수락 확률</span>
+              <span class="text-warmGray">${m.ultimatum ? '이사회 최종 통보 (수정 불가)' : moodTxt}</span>
               <span class="font-mono font-black ${acceptProb >= 75 ? 'text-emerald-300' : (acceptProb >= 45 ? 'text-amber-300' : 'text-red-400')}">${acceptProb}%</span>
             </div>
           </div>
 
           <div class="grid grid-cols-2 gap-2">
             <button onclick="window._closeMgrNeg()" class="min-h-[42px] rounded bg-white/10 text-xs font-bold text-warmGray">취소</button>
-            <button onclick="window._submitMgrNeg(${acceptProb})" class="btn-racing min-h-[42px] bg-f1red text-white text-xs font-black rounded"><span>계약 제안 제출 ▶</span></button>
+            <button onclick="window._submitMgrNeg(${acceptProb})" class="btn-racing min-h-[42px] bg-f1red text-white text-xs font-black rounded"><span>${m.ultimatum ? '최후통첩 수용 ▶' : '계약 제안 제출 ▶'}</span></button>
           </div>
         </div>
       `);
     }
 
     window._stepMgrNeg = function (k, d) {
-      if (!mgrNegState) return;
+      if (!mgrNegState || mgrNegState.ultimatum) return;
       if (k === 'salary') mgrNegState.salary = Math.max(0.6, Math.min(8.0, +(mgrNegState.salary + d).toFixed(2)));
       if (k === 'bonus') mgrNegState.bonus = Math.max(0.2, Math.min(5.0, +(mgrNegState.bonus + d).toFixed(2)));
       if (k === 'years') mgrNegState.years = Math.max(1, Math.min(4, mgrNegState.years + d));
@@ -4907,13 +4954,18 @@
     window._closeMgrNeg = function () { closeModal(); };
     window._submitMgrNeg = function (prob) {
       const m = mgrNegState;
-      if (Math.random() * 100 <= prob) {
+      if (m.ultimatum || Math.random() * 100 <= prob) {
         closeModal();
         if (m.isRenewal) {
           startNextSeasonWithContract(m.salary, m.bonus, m.years);
+          if (m.confPenalty > 0 && G) {
+            G.boardConfidence = Math.max(35, G.boardConfidence - m.confPenalty);
+            autoSave(); render();
+          }
         } else {
           createNewCareer(m.teamId, m.mgrName, m.bgName, {
             salary: m.salary, bonus: m.bonus, years: m.years,
+            confPenalty: m.confPenalty,
             keepWealth: m.carryOver ? m.carryOver.wealth : 0.5,
             rep: m.rep,
             perks: m.carryOver ? m.carryOver.perks : null,
@@ -4922,8 +4974,33 @@
         }
       } else {
         SFX.alert();
+        m.patience = Math.max(0, m.patience - 1);
+        m.confPenalty += 5;
+        if (m.patience <= 0) {
+          if (m.isRenewal) {
+            m.ultimatum = true;
+            m.salary = Math.max(0.6, +(m.baseSal * 0.8).toFixed(2));
+            m.bonus = Math.max(0.2, +(m.baseSal * 0.25).toFixed(2));
+            m.years = 1;
+            showToast('협상 결렬! 이사회가 삭감된 최후통첩 조건을 통보했습니다.', 'danger');
+            renderManagerContractModal();
+          } else {
+            careerForm.appliedTeams[m.teamId] = 'withdrawn';
+            closeModal();
+            openModal(`
+              <div class="text-center space-y-3">
+                <div class="flex justify-center text-red-400">${uiIcon('alert', 'w-9 h-9')}</div>
+                <h3 class="text-lg font-black text-red-400">${m.teamName} 협상 결렬 · 오퍼 철회</h3>
+                <p class="text-xs text-warmGray">무리한 연봉 요구로 이사회가 인내심을 잃고 감독직 제안을 철회했습니다. 다른 팀과 협상하세요.</p>
+                <button onclick="window._closeModal()" class="w-full min-h-[42px] rounded bg-white/10 text-xs font-black text-warmWhite">확인</button>
+              </div>
+            `);
+            render();
+          }
+          return;
+        }
         m.salary = Math.max(0.6, +(m.salary - 0.3).toFixed(2));
-        showToast('보드진이 연봉 요구안을 거절했습니다. 조건을 낮춰 다시 제안하세요!', 'warn');
+        showToast(`연봉 요구 거절! 인내심 ${m.patience}/${m.maxPatience} · 초기 신뢰도 -${m.confPenalty}%`, 'warn');
         renderManagerContractModal();
       }
     };
