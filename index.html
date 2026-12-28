@@ -242,10 +242,10 @@
   <div id="app" class="app-shell"></div>
 
   <!-- Global Toast Layer -->
-  <div id="toast-layer" class="fixed top-14 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-[520px] flex flex-col gap-2 pointer-events-none"></div>
+  <div id="toast-layer" class="fixed bottom-[68px] left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-[500px] flex flex-col-reverse gap-1.5 pointer-events-none"></div>
 
   <!-- Global Modal Layer -->
-  <div id="modal-layer" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-3"></div>
+  <div id="modal-layer" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-3 overflow-hidden"></div>
 
   <!-- 5 Red Lights Start Overlay (#9) -->
   <div id="lights-overlay" class="fixed inset-0 z-50 hidden items-start justify-center pt-20 bg-black/25 p-4"></div>
@@ -639,16 +639,17 @@
         warn: 'border-amber-400/60 bg-amber-950/90 text-amber-200',
         danger: 'border-red-500/70 bg-red-950/95 text-red-200'
       };
+      while (layer.children && layer.children.length >= 2) layer.firstChild.remove();
       const el = document.createElement('div');
-      el.className = `toast-item pointer-events-auto px-3.5 py-2.5 rounded border text-xs font-medium shadow-xl backdrop-blur ${colors[type] || colors.info}`;
+      el.className = `toast-item pointer-events-none px-3 py-2 rounded-lg border text-[11.5px] font-semibold shadow-xl backdrop-blur-md ${colors[type] || colors.info}`;
       el.textContent = msg;
       layer.appendChild(el);
-      setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.25s'; setTimeout(() => el.remove(), 260); }, 2600);
+      setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.22s'; setTimeout(() => el.remove(), 230); }, 2200);
     }
 
     function openModal(html) {
       const layer = document.getElementById('modal-layer');
-      layer.innerHTML = `<div class="f1-card f1-card-corners w-full max-w-[500px] max-h-[86dvh] overflow-y-auto p-4 shadow-2xl">${html}</div>`;
+      layer.innerHTML = `<div class="f1-card f1-card-corners w-full max-w-[500px] max-h-[84dvh] overflow-y-auto overflow-x-hidden overscroll-contain touch-pan-y box-border p-4 shadow-2xl">${html}</div>`;
       layer.classList.remove('hidden'); layer.classList.add('flex');
     }
     function closeModal() {
@@ -1053,19 +1054,19 @@
       const achHtml = ACHIEVEMENTS_CATALOG.map(a => {
         const ok = unlockedSet.has(a.id);
         return `
-          <div class="p-2.5 rounded border ${ok ? 'bg-amber-500/12 border-amber-400/45' : 'bg-panelLight/50 border-white/10 opacity-50'}">
-            <div class="flex items-center gap-1.5 mb-0.5">
-              <span class="${ok ? 'text-amber-300' : 'text-warmGray'}">${uiIcon(a.icon || 'trophy', 'w-3.5 h-3.5')}</span>
-              <span class="text-[11px] font-black ${ok ? 'text-warmWhite' : 'text-warmGray'}">${a.name}</span>
+          <div class="min-w-0 p-2.5 rounded border ${ok ? 'bg-amber-500/12 border-amber-400/45' : 'bg-panelLight/50 border-white/10 opacity-50'}">
+            <div class="flex items-center gap-1.5 mb-0.5 min-w-0">
+              <span class="${ok ? 'text-amber-300' : 'text-warmGray'} shrink-0">${uiIcon(a.icon || 'trophy', 'w-3.5 h-3.5')}</span>
+              <span class="text-[11px] font-black truncate ${ok ? 'text-warmWhite' : 'text-warmGray'}">${a.name}</span>
             </div>
-            <div class="text-[10px] text-warmGray leading-snug">${a.desc}</div>
+            <div class="text-[10px] text-warmGray leading-snug break-words">${a.desc}</div>
           </div>
         `;
       }).join('');
       const histHtml = (c.history || []).length === 0
         ? `<div class="text-xs text-warmGray text-center py-3">아직 완주한 시즌 기록이 없습니다. 첫 시즌을 완주하고 전당에 이름을 남기세요!</div>`
         : c.history.map(h => `
-          <div class="p-2.5 rounded bg-panelLight border border-white/10 flex items-center justify-between text-xs">
+          <div class="p-2.5 rounded bg-panelLight border border-white/10 flex items-center justify-between gap-2 text-xs min-w-0">
             <div>
               <div class="font-black text-warmWhite">${h.season} 시즌 · ${h.teamName} <span class="text-amber-300">WCC P${h.wccRank}</span></div>
               <div class="text-[10px] text-warmGray">${h.points} pts · ${h.wins}승 · 포디움 ${h.podiums}회 · 라이벌전 ${h.rivalBeaten ? '승리' : '열세'}</div>
@@ -2470,6 +2471,7 @@
 
     function startLiveRace(isSprint, startPaused = false) {
       stopAllLoops();
+      G.selectedDriverIdx = 0;
       const rd = getCurrentRound();
       const grid = isSprint ? G.weekend.sprintGrid : G.weekend.raceGrid;
       const totalLaps = isSprint ? rd.sprintLaps : rd.laps;
