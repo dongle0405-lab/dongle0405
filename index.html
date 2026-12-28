@@ -108,6 +108,18 @@
     .seg-tab-btn:hover {
       color: var(--text-main);
     }
+    @keyframes hlPop {
+      0% { opacity: 0; transform: translateY(-8px) scale(0.96); }
+      14% { opacity: 1; transform: translateY(0) scale(1); }
+      86% { opacity: 1; transform: translateY(0) scale(1); }
+      100% { opacity: 0; transform: translateY(-4px) scale(0.98); }
+    }
+    .hl-toast-anim { animation: hlPop 2.8s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    @keyframes finalLapPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(225, 6, 0, 0.7); }
+      50% { box-shadow: 0 0 0 5px rgba(225, 6, 0, 0); }
+    }
+    .final-lap-pill { animation: finalLapPulse 1.1s infinite; }
     .seg-tab-btn.is-active {
       background: #252321;
       color: var(--text-main);
@@ -666,6 +678,484 @@
     /* =========================================================================
        4. CAREER CREATION & REAL F1 TIRE INVENTORY (NEW vs USED + RETURN PREVIEW)
        ========================================================================= */
+    /* =========================================================================
+       V26 TEAM PRINCIPAL ENGINE (RIVALRY, DILEMMAS, TROPHY ROOM, FM SYSTEMS)
+       ========================================================================= */
+    const TEAM_VISIONS = {
+      mclaren: { motto: '파파야 왕조 수성', pillars: ['WCC 챔피언십 우승 도전', '시즌 더블 포디움 4회 이상', '코스트 캡 흑자 운영 유지'] },
+      ferrari: { motto: '티포시의 영광 탈환', pillars: ['컨스트럭터 타이틀 탈환', '이탈리아 GP(몬자) 포디움 입성', '에이스 드라이버 사기 75% 이상 유지'] },
+      mercedes: { motto: '실버 애로우 재건', pillars: ['컨스트럭터 Top 2 안착', '에어로·파워유닛 지속 업그레이드', '차세대 루키 육성 (FP1 의무 완수)'] },
+      redbull: { motto: '무자비한 우승 본능', pillars: ['WDC·WCC 동시 석권 목표', '공격적 인시즌 R&D 개발', '라이벌 팀 상대 H2H 우위 확보'] },
+      aston: { motto: '실버스톤 신흥 강호', pillars: ['상위 4강권 도약 및 포디움', '팩토리·풍동 시설 지속 투자', '꾸준한 더블 포인트 피니시'] },
+      williams: { motto: '명가의 부활 프로젝트', pillars: ['중위권 선두(P6 이내) 안착', '재정 건전성 및 스폰서 수익 확대', '유망주·젊은 드라이버 육성'] },
+      alpine: { motto: '엔스톤 르네상스', pillars: ['중위권 경쟁력 회복(P7 이내)', '안정적 완주율 및 전략 효율화', '라이벌 팀과의 시즌 H2H 승리'] },
+      rb: { motto: '레드불 주니어 인큐베이터', pillars: ['포인트권 진입 및 중위권 경쟁', '루키·유망주 성장 가속화', '코스트 캡 여유분 효율 운용'] },
+      haas: { motto: '실속형 언더독의 반란', pillars: ['하위권 탈출 및 꾸준한 포인트', '저비용 고효율 부품 업그레이드', '스폰서 보너스 달성률 극대화'] },
+      audi: { motto: '독일 워크스 팀의 도약', pillars: ['데뷔 시즌 안정적 그리드 안착', '차기 시즌 규정 연구 선제 투자', '팩토리 인프라 단계적 확장'] },
+      cadillac: { motto: '아메리칸 팩토리 챌린지', pillars: ['신생 팀 첫 포인트 및 완주 확보', '미디어 화제성·팬 지지율 끌어올리기', '차기 시즌 도약 기반 마련'] }
+    };
+
+    const RIVAL_PAIRINGS = {
+      mclaren: 'ferrari', ferrari: 'mclaren', mercedes: 'redbull', redbull: 'mercedes',
+      aston: 'williams', williams: 'aston', alpine: 'rb', rb: 'alpine',
+      haas: 'audi', audi: 'haas', cadillac: 'haas'
+    };
+
+    const ACHIEVEMENTS_CATALOG = [
+      { id: 'FIRST_POINTS', name: '첫 포인트 획득', desc: '그랑프리에서 첫 챔피언십 포인트 획득', icon: 'flag' },
+      { id: 'FIRST_PODIUM', name: '샴페인의 맛', desc: '그랑프리 포디움(Top 3) 입성', icon: 'award' },
+      { id: 'FIRST_WIN', name: '체커드 플래그 제패', desc: '그랑프리 우승 달성', icon: 'trophy' },
+      { id: 'DOUBLE_PODIUM', name: '완벽한 주말', desc: '한 경기에서 두 대 모두 포디움 입성', icon: 'star' },
+      { id: 'UNDERCUT_MASTER', name: '언더컷 장인', desc: '피트월 언더컷 성공 3회 이상 누적', icon: 'zap' },
+      { id: 'RAIN_GAMBLER', name: '피트월 승부사', desc: 'SC 또는 우천 승부수 전략 마스터클래스 달성', icon: 'rain' },
+      { id: 'RIVAL_CRUSHER', name: '라이벌 완벽 제압', desc: '시즌 라이벌전 H2H 5승 이상 달성', icon: 'target' },
+      { id: 'MISSION_STREAK', name: '미션 해결사', desc: 'GP 단기 전술 미션 5회 이상 완수', icon: 'check' },
+      { id: 'PROMISE_KEEPER', name: '신뢰의 리더십', desc: '드라이버와의 1:1 약속 2회 이상 완수', icon: 'users' },
+      { id: 'DILEMMA_BOSS', name: '패독 정치의 달인', desc: '패독 돌발 이벤트 5회 이상 결단', icon: 'briefcase' },
+      { id: 'WCC_CHAMP', name: '월드 컨스트럭터 챔피언', desc: '컨스트럭터 챔피언십(WCC) 우승', icon: 'trophy' },
+      { id: 'DYNASTY_2', name: '왕조의 시작', desc: '커리어 통산 WCC 2회 이상 우승', icon: 'award' }
+    ];
+
+    const DILEMMA_POOL = [
+      {
+        id: 'drv_hierarchy', tag: '드라이버 갈등', title: 'Car 1 · Car 2 넘버원 대우 충돌',
+        desc: '1번 드라이버 측 에이전트가 "신규 업그레이드와 전략 우선권을 확실히 보장해 달라"며 라커룸 분위기를 흔들고 있습니다.',
+        choices: [
+          { label: '1번 드라이버 중심 체제 선언', effectText: 'Car1 사기 +10 · Car2 사기 -8 · 보드 신뢰도 +2', fn: () => { const ds = getPlayerDrivers(); if (ds[0]) ds[0].morale = Math.min(100, ds[0].morale + 10); if (ds[1]) ds[1].morale = Math.max(20, ds[1].morale - 8); G.boardConfidence = Math.min(100, G.boardConfidence + 2); return '1번 드라이버 중심 체제를 공식화했습니다.'; } },
+          { label: '트랙 위 실력으로 공정 경쟁 선언', effectText: 'Car1 사기 -3 · Car2 사기 +8 · 팬 여론 +5', fn: () => { const ds = getPlayerDrivers(); if (ds[0]) ds[0].morale = Math.max(25, ds[0].morale - 3); if (ds[1]) ds[1].morale = Math.min(100, ds[1].morale + 8); G.fanMood = Math.min(99, G.fanMood + 5); return '공정 경쟁 원칙을 천명해 팬들의 호응을 얻었습니다.'; } },
+          { label: '비공개 1:1 중재 회동 진행 (-$0.2M)', effectText: '두 드라이버 사기 +6 · 감독 관리력 +2', fn: () => { G.cash = +(G.cash - 0.2).toFixed(2); getPlayerDrivers().forEach(d => d.morale = Math.min(100, d.morale + 6)); G.manager.attrs.management = Math.min(99, G.manager.attrs.management + 2); return '직접 중재에 나서 라커룸 갈등을 원만히 봉합했습니다.'; } }
+        ]
+      },
+      {
+        id: 'staff_poach', tag: '스태프 스카우트', title: '경쟁 팀의 핵심 엔지니어 빼가기 시도',
+        desc: '라이벌 팀이 우리 수석 에어로 팀장에게 파격적인 연봉을 제시하며 이적을 타진하고 있다는 첩보가 들어왔습니다.',
+        choices: [
+          { label: '즉시 보너스 지급으로 잔류 설득 (-$1.2M)', effectText: '자금 -$1.2M · 에어로 보너스 +2 · 신뢰도 +2', fn: () => { G.cash = +(G.cash - 1.2).toFixed(2); G.staff.aero.aeroBonus = Math.min(25, (G.staff.aero.aeroBonus || 8) + 2); G.boardConfidence = Math.min(100, G.boardConfidence + 2); return '핵심 엔지니어 잔류에 성공하며 팀 결속력이 올라갔습니다.'; } },
+          { label: '장기 비전과 리더십으로 설득 (협상력 판정)', effectText: '협상력 62+ 시 무료 잔류 & 평판 +3 (실패 시 개발 지연)', fn: () => { if ((G.manager.attrs.negotiation || 58) >= 62 || Math.random() < 0.5) { G.manager.rep = Math.min(99, G.manager.rep + 3); return '설득에 성공해 추가 지출 없이 핵심 인력을 지켰습니다!'; } G.activeDesigns.forEach(p => p.totalDays += 3); return '인력 동요로 진행 중인 R&D 일정이 3일 지연되었습니다.'; } }
+        ]
+      },
+      {
+        id: 'fia_td_flex', tag: 'FIA 기술 지침', title: 'FIA 프론트 윙 유연성 긴급 점검 예고',
+        desc: 'FIA가 다음 그랑프리부터 프론트 윙 하중 검사를 강화하겠다고 통보했습니다. 우리 팀 설계가 경계선에 걸려 있습니다.',
+        choices: [
+          { label: '선제적 보강 재설계 (-$0.9M)', effectText: '자금 -$0.9M · 코스트캡 +$0.9M · 페널티 리스크 완전 해소', fn: () => { G.cash = +(G.cash - 0.9).toFixed(2); G.costCapUsed = +(G.costCapUsed + 0.9).toFixed(2); G.mediaRep = Math.min(99, G.mediaRep + 3); return '선제적 보강으로 FIA 검사를 완벽히 통과했습니다.'; } },
+          { label: '규정 허점 유지하고 강행 돌파', effectText: '다운포스 +0.6 (단, 35% 확률로 FIA 벌금 $1.5M)', fn: () => { const tm = getPlayerTeam(); tm.partsPerf.downforce = Math.min(99, +(tm.partsPerf.downforce + 0.6).toFixed(2)); if (Math.random() < 0.35) { G.cash = +(G.cash - 1.5).toFixed(2); G.mediaRep = Math.max(10, G.mediaRep - 4); return '다운포스는 얻었지만 FIA 벌금 $1.5M이 부과되었습니다!'; } return '아슬아슬하게 FIA 검사를 통과하며 다운포스 이득을 챙겼습니다!'; } }
+        ]
+      },
+      {
+        id: 'sponsor_shoot', tag: '스폰서 요청', title: '메인 스폰서의 무리한 광고 촬영 요청',
+        desc: '레이스 직전 주간에 스폰서 측이 드라이버 전원 참석 글로벌 프로모션 촬영을 요청했습니다. 수락하면 보너스가 크지만 피로도가 쌓입니다.',
+        choices: [
+          { label: '촬영 수락 및 특별 보너스 수령 (+$1.8M)', effectText: '자금 +$1.8M · 팬 여론 +4 · 드라이버 사기 -5', fn: () => { G.cash = +(G.cash + 1.8).toFixed(2); G.fanMood = Math.min(99, G.fanMood + 4); getPlayerDrivers().forEach(d => d.morale = Math.max(25, d.morale - 5)); return '스폰서 보너스 $1.8M을 확보했습니다. 드라이버들은 다소 피곤해합니다.'; } },
+          { label: '레이스 준비 우선으로 정중히 거절', effectText: '드라이버 사기 +6 · 감독 관리력 +2 · 언론 -2', fn: () => { getPlayerDrivers().forEach(d => d.morale = Math.min(100, d.morale + 6)); G.manager.attrs.management = Math.min(99, G.manager.attrs.management + 2); G.mediaRep = Math.max(10, G.mediaRep - 2); return '선수 보호를 최우선으로 두어 라커룸 신뢰가 깊어졌습니다.'; } }
+        ]
+      },
+      {
+        id: 'factory_overtime', tag: '팩토리 운영', title: '팩토리 야간 교대 긴급 가동 제안',
+        desc: '테크니컬 디렉터가 주말 밤샘 교대를 투입하면 진행 중인 R&D 일정을 크게 앞당길 수 있다고 보고했습니다.',
+        choices: [
+          { label: '야간 교대 승인 (-$0.8M)', effectText: '진행 중 R&D 4일 단축 · 자금 -$0.8M · 코스트캡 +$0.8M', fn: () => { G.cash = +(G.cash - 0.8).toFixed(2); G.costCapUsed = +(G.costCapUsed + 0.8).toFixed(2); G.activeDesigns.forEach(p => { p.elapsed += 4; }); return '팩토리 야간 가동으로 R&D 공정이 4일 앞당겨졌습니다!'; } },
+          { label: '정상 일정 준수 및 직원 휴식 보장', effectText: '보드 신뢰도 +2 · 피트크루 버프 1경기', fn: () => { G.boardConfidence = Math.min(100, G.boardConfidence + 2); G.manager.pitBuffRaces = Math.max(G.manager.pitBuffRaces || 0, 1); return '무리한 야근을 막아 스태프 컨디션과 피트 집중력이 좋아졌습니다.'; } }
+        ]
+      },
+      {
+        id: 'rival_trash_talk', tag: '패독 신경전', title: '라이벌 팀 감독의 공개 도발 인터뷰',
+        desc: '시즌 라이벌 팀 감독이 현지 매체에서 "저 팀의 최근 전략은 아마추어 수준"이라며 공개적으로 비꼬았습니다.',
+        choices: [
+          { label: '강경 맞대응: "트랙 위 기록으로 입 다물게 하겠다"', effectText: '라이벌 긴장도 +15 · 팬 여론 +6 · 드라이버 사기 +5', fn: () => { G.rivalry.tension = Math.min(100, G.rivalry.tension + 15); G.fanMood = Math.min(99, G.fanMood + 6); getPlayerDrivers().forEach(d => d.morale = Math.min(100, d.morale + 5)); G.manager.attrs.media = Math.min(99, G.manager.attrs.media + 2); return '강력한 반격 인터뷰가 패독 헤드라인을 장식했습니다!'; } },
+          { label: '품격 있는 무시: "우리는 우리 레이스에만 집중한다"', effectText: '언론 평판 +5 · 보드 신뢰도 +3', fn: () => { G.mediaRep = Math.min(99, G.mediaRep + 5); G.boardConfidence = Math.min(100, G.boardConfidence + 3); return '노련하고 침착한 대응으로 언론과 이사회의 호평을 받았습니다.'; } }
+        ]
+      },
+      {
+        id: 'tire_test_invite', tag: '피렐리 테스트', title: '피렐리 비공식 컴파운드 데이터 공유 제안',
+        desc: '타이어 엔지니어링 파트너가 추가 테스트 비용을 부담하면 타이어 마모 예측 모델을 개선해 주겠다고 제안했습니다.',
+        choices: [
+          { label: '데이터 프로그램 참여 (-$1.0M)', effectText: '차량 타이어 관리 +0.8 · 감독 전략력 +2', fn: () => { G.cash = +(G.cash - 1.0).toFixed(2); const tm = getPlayerTeam(); tm.partsPerf.tirePres = Math.min(99, +(tm.partsPerf.tirePres + 0.8).toFixed(2)); G.manager.attrs.strategy = Math.min(99, G.manager.attrs.strategy + 2); return '타이어 마모 데이터 확보로 차량 타이어 보존 성능이 향상되었습니다!'; } },
+          { label: '자체 시뮬레이션으로 해결 (비용 $0)', effectText: '예산 절감 · 보드 신뢰도 +1', fn: () => { G.boardConfidence = Math.min(100, G.boardConfidence + 1); return '불필요한 지출을 막고 내부 데이터로 대응하기로 했습니다.'; } }
+        ]
+      },
+      {
+        id: 'pitcrew_fatigue', tag: '피트월 컨디션', title: '연속 원정 일정으로 피트크루 피로 누적',
+        desc: '빡빡한 원정 캘린더 탓에 피트크루의 집중력이 떨어지고 있습니다. 특단의 조치가 필요합니다.',
+        choices: [
+          { label: '전세기·회복 케어 지원 (-$0.6M)', effectText: '피트 실수 감소 버프 3경기 · 사기 +4', fn: () => { G.cash = +(G.cash - 0.6).toFixed(2); G.manager.pitBuffRaces = Math.max(G.manager.pitBuffRaces || 0, 3); getPlayerDrivers().forEach(d => d.morale = Math.min(100, d.morale + 4)); return '피트크루 회복 지원으로 향후 3경기 피트 안정성이 크게 높아집니다.'; } },
+          { label: '현장 피트스탑 집중 훈련 강행', effectText: '비용 $0 · 감독 전략력 +1 (피트 버프 없음)', fn: () => { G.manager.attrs.strategy = Math.min(99, G.manager.attrs.strategy + 1); return '추가 지출 없이 강도 높은 드릴 훈련으로 컨디션을 끌어올렸습니다.'; } }
+        ]
+      }
+    ];
+
+    function getGradeFromScore(score) {
+      if (score >= 90) return { grade: 'A+', cls: 'text-emerald-300 bg-emerald-500/20 border-emerald-400/50' };
+      if (score >= 80) return { grade: 'A', cls: 'text-emerald-300 bg-emerald-500/15 border-emerald-400/40' };
+      if (score >= 70) return { grade: 'B+', cls: 'text-sky-300 bg-sky-500/15 border-sky-400/40' };
+      if (score >= 60) return { grade: 'B', cls: 'text-sky-200 bg-sky-500/10 border-sky-400/30' };
+      if (score >= 50) return { grade: 'C+', cls: 'text-amber-300 bg-amber-500/15 border-amber-400/40' };
+      if (score >= 38) return { grade: 'C', cls: 'text-amber-300 bg-amber-500/10 border-amber-400/30' };
+      if (score >= 25) return { grade: 'D', cls: 'text-orange-300 bg-orange-500/15 border-orange-400/45' };
+      return { grade: 'F', cls: 'text-red-300 bg-red-500/20 border-red-400/50' };
+    }
+
+    function pickSeasonRivalTeam(teamId) {
+      const mapped = RIVAL_PAIRINGS[teamId];
+      if (mapped && G.teams.some(t => t.id === mapped)) return mapped;
+      const myT = G.teams.find(t => t.id === teamId) || G.teams[0];
+      const others = G.teams.filter(t => t.id !== teamId).sort((a, b) => Math.abs(a.targetRank - myT.targetRank) - Math.abs(b.targetRank - myT.targetRank));
+      return others[0] ? others[0].id : G.teams[0].id;
+    }
+
+    function generateGpMission(roundIdx) {
+      const team = getPlayerTeam();
+      const rival = G.teams.find(t => t.id === (G.rivalry && G.rivalry.teamId)) || G.teams.find(t => t.id !== G.teamId);
+      const isTop = team.targetRank <= 3;
+      const isMid = team.targetRank <= 7;
+      const pool = [
+        { id: 'BEAT_RIVAL', title: `라이벌 ${rival ? rival.name : '경쟁팀'} 격파`, desc: `본선에서 ${rival ? rival.name : '라이벌'} 최고 순위보다 앞서 피니시`, rewardCash: 1.2, rewardRep: 2, rewardMorale: 5 },
+        { id: 'CLEAN_FINISH', title: '더블 완주 & 무결점 운영', desc: '두 대 모두 리타이어(DNF) 없이 체커드 플래그 통과', rewardCash: 0.9, rewardRep: 1, rewardMorale: 4 },
+        isTop
+          ? { id: 'TOP_FINISH', title: '포디움 사수 작전', desc: '팀 드라이버 중 최소 1명 포디움(P3 이내) 피니시', targetPos: 3, rewardCash: 1.6, rewardRep: 3, rewardMorale: 6 }
+          : (isMid
+            ? { id: 'TOP_FINISH', title: '포인트권 안착 미션', desc: '팀 드라이버 중 최소 1명 P8 이내 피니시', targetPos: 8, rewardCash: 1.3, rewardRep: 2, rewardMorale: 5 }
+            : { id: 'TOP_FINISH', title: '언더독 포인트 사냥', desc: '팀 드라이버 중 최소 1명 P12 이내 피니시', targetPos: 12, rewardCash: 1.1, rewardRep: 2, rewardMorale: 6 }),
+        { id: 'DOUBLE_POINTS', title: isTop ? '더블 Top 6 피니시' : '더블 포인트 피니시', desc: isTop ? '두 대 모두 P6 이내 동시 완주' : '두 대 모두 P10 이내 동시 완주', targetPos: isTop ? 6 : 10, rewardCash: 1.5, rewardRep: 3, rewardMorale: 6 },
+        { id: 'GRID_GAIN', title: '레이스데이 추월 쇼', desc: '출발 그리드 대비 최종 순위 +3계단 이상 상승한 차량 배출', rewardCash: 1.1, rewardRep: 2, rewardMorale: 5 }
+      ];
+      const pick = deepClone(pool[roundIdx % pool.length]);
+      pick.round = roundIdx + 1;
+      pick.completed = false;
+      pick.checked = false;
+      return pick;
+    }
+
+    function unlockAchievement(id) {
+      if (!G || !G.career) return false;
+      if (G.career.achievements.includes(id)) return false;
+      G.career.achievements.push(id);
+      const a = ACHIEVEMENTS_CATALOG.find(x => x.id === id);
+      if (a) {
+        G.manager.xp = (G.manager.xp || 0) + 15;
+        G.manager.rep = Math.min(99, (G.manager.rep || 50) + 2);
+        showToast(`[도전과제 달성] ${a.name} (+15 감독 XP)`, 'success');
+      }
+      return true;
+    }
+
+    function maybeTriggerPaddockDilemma() {
+      ensureGameDefaults();
+      if (G.dilemma.active) return;
+      if (G.roundIdx - (G.dilemma.lastRound ?? -3) < 2) return;
+      if (Math.random() > 0.65 && G.roundIdx > 0) return;
+      const used = G.dilemma.historyIds || [];
+      const avail = DILEMMA_POOL.filter(d => !used.includes(d.id));
+      const pool = avail.length ? avail : DILEMMA_POOL;
+      const picked = pool[Math.floor(Math.random() * pool.length)];
+      G.dilemma.active = { id: picked.id, tag: picked.tag, title: picked.title, desc: picked.desc, round: G.roundIdx + 1 };
+      G.dilemma.lastRound = G.roundIdx;
+      G.dilemma.historyIds = [...used.slice(-5), picked.id];
+    }
+
+    window._resolveDilemma = function (choiceIdx) {
+      ensureGameDefaults();
+      if (!G.dilemma || !G.dilemma.active) return;
+      const def = DILEMMA_POOL.find(d => d.id === G.dilemma.active.id);
+      if (!def || !def.choices[choiceIdx]) { G.dilemma.active = null; render(); return; }
+      const ch = def.choices[choiceIdx];
+      const msg = ch.fn();
+      G.career.totals.dilemmasDone = (G.career.totals.dilemmasDone || 0) + 1;
+      G.manager.xp = (G.manager.xp || 0) + 8;
+      G.news.unshift({ date: G.date, outlet: 'Paddock Insider', title: `[결단] ${def.title}`, body: msg });
+      if (G.career.totals.dilemmasDone >= 5) unlockAchievement('DILEMMA_BOSS');
+      G.dilemma.active = null;
+      SFX.confirm(); showToast(msg, 'success'); autoSave(); render();
+    };
+
+    window._upgradeMgrAttr = function (attrKey, useWealth) {
+      ensureGameDefaults();
+      const attrs = G.manager.attrs;
+      const names = { strategy: '전략 통찰', management: '드라이버 관리', negotiation: '협상력', media: '미디어 장악' };
+      if (!attrs || attrs[attrKey] >= 99) return;
+      if (useWealth) {
+        const cost = 0.40;
+        if (G.manager.wealth < cost) { showToast(`개인 자산이 부족합니다 (${fmtMoney(cost)} 필요).`, 'warn'); return; }
+        G.manager.wealth = +(G.manager.wealth - cost).toFixed(2);
+      } else {
+        const xpCost = 20;
+        if ((G.manager.xp || 0) < xpCost) { showToast(`감독 XP가 부족합니다 (${xpCost} XP 필요).`, 'warn'); return; }
+        G.manager.xp -= xpCost;
+      }
+      attrs[attrKey] = Math.min(99, attrs[attrKey] + 3);
+      SFX.confirm(); showToast(`${names[attrKey]} +3 상승! (현재 ${attrs[attrKey]})`, 'success'); autoSave(); render();
+    };
+
+    window._openDriverMeeting = function (driverId) {
+      ensureGameDefaults();
+      const d = G.drivers.find(x => x.id === driverId);
+      if (!d) return;
+      const activeP = (G.promises || []).find(p => p.driverId === d.id && p.status === 'ACTIVE');
+      const team = getPlayerTeam();
+      const targetPos = team.targetRank <= 3 ? 5 : (team.targetRank <= 7 ? 10 : 12);
+      const talkCd = (d._lastTalkRound != null && (G.roundIdx - d._lastTalkRound) < 2);
+      openModal(`
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-1.5 text-sm font-black">${flagSvg(d.nat)}<span>${d.name} — 1:1 감독 면담</span></div>
+            <span class="text-[11px] font-bold ${d.morale >= 70 ? 'text-emerald-300' : 'text-amber-300'}">사기 ${d.morale}%</span>
+          </div>
+          ${activeP ? `
+            <div class="p-2.5 rounded bg-amber-950/50 border border-amber-400/40 text-xs">
+              <div class="font-black text-amber-300 mb-0.5">진행 중인 약속</div>
+              <div class="text-warmWhite">${activeP.label}</div>
+              <div class="text-[10px] text-warmGray mt-0.5">기한: R${activeP.deadlineRound}까지 (완수 시 사기 +12 · 파기 시 사기 -14)</div>
+            </div>
+          ` : `
+            <div class="space-y-1.5">
+              <div class="text-[11px] font-black text-warmGray">구체적 약속 제안 (FM 다이내믹스)</div>
+              <button onclick="window._makeDriverPromise('${d.id}', 'UPGRADE_CAR')" class="w-full p-2.5 rounded bg-panelLight border border-white/12 text-left text-xs hover:border-emerald-400">
+                <div class="font-bold text-warmWhite">① “4라운드 안에 신규 업그레이드 부품을 장착해 주겠다”</div>
+                <div class="text-[10px] text-emerald-300 mt-0.5">즉시 사기 +6 · 기한 내 새 Spec 장착 시 사기 +12 & 감독 XP +12</div>
+              </button>
+              <button onclick="window._makeDriverPromise('${d.id}', 'TOP_FINISH')" class="w-full p-2.5 rounded bg-panelLight border border-white/12 text-left text-xs hover:border-sky-400">
+                <div class="font-bold text-warmWhite">② “3라운드 안에 P${targetPos} 이내 성적을 함께 만들어내자”</div>
+                <div class="text-[10px] text-sky-300 mt-0.5">즉시 사기 +5 · 기한 내 P${targetPos} 달성 시 사기 +12 & 페이스 자신감</div>
+              </button>
+              <button onclick="window._makeDriverPromise('${d.id}', 'NO1_PRIORITY')" class="w-full p-2.5 rounded bg-panelLight border border-white/12 text-left text-xs hover:border-amber-400">
+                <div class="font-bold text-warmWhite">③ “향후 3라운드 동안 전략 우선권을 보장하겠다”</div>
+                <div class="text-[10px] text-amber-300 mt-0.5">즉시 사기 +10 (단, 팀메이트 사기 -4) · 약속 유지 시 충성도 상승</div>
+              </button>
+            </div>
+          `}
+          <div class="pt-2 border-t border-white/10 space-y-1.5">
+            <div class="flex justify-between text-[11px]"><span class="font-black text-warmGray">즉석 1:1 대화</span><span class="text-warmGray">${talkCd ? '2라운드 후 다시 가능' : '사용 가능'}</span></div>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button ${talkCd ? 'disabled' : ''} onclick="window._driverQuickTalk('${d.id}', 'praise')" class="min-h-[38px] rounded text-[11px] font-bold border ${talkCd ? 'opacity-40 bg-panelLight border-white/10' : 'bg-emerald-900/50 border-emerald-400/40 text-emerald-200'}">따뜻한 격려</button>
+              <button ${talkCd ? 'disabled' : ''} onclick="window._driverQuickTalk('${d.id}', 'demand')" class="min-h-[38px] rounded text-[11px] font-bold border ${talkCd ? 'opacity-40 bg-panelLight border-white/10' : 'bg-amber-900/50 border-amber-400/40 text-amber-200'}">강한 채찍질</button>
+              <button ${talkCd ? 'disabled' : ''} onclick="window._driverQuickTalk('${d.id}', 'calm')" class="min-h-[38px] rounded text-[11px] font-bold border ${talkCd ? 'opacity-40 bg-panelLight border-white/10' : 'bg-sky-900/50 border-sky-400/40 text-sky-200'}">부담 덜어주기</button>
+            </div>
+          </div>
+          <button onclick="closeModal()" class="w-full min-h-[38px] rounded bg-white/10 text-xs font-bold text-warmGray">닫기</button>
+        </div>
+      `);
+    };
+
+    window._makeDriverPromise = function (driverId, type) {
+      ensureGameDefaults();
+      const d = G.drivers.find(x => x.id === driverId);
+      if (!d) return;
+      const team = getPlayerTeam();
+      const targetPos = team.targetRank <= 3 ? 5 : (team.targetRank <= 7 ? 10 : 12);
+      const specTotal = Object.values(G.partInventory).reduce((s, arr) => s + arr.length, 0);
+      let label = '', deadline = Math.min(24, G.roundIdx + 4), targetVal = 0;
+      if (type === 'UPGRADE_CAR') {
+        label = '4R 이내 신규 업그레이드 부품(Spec) 장착';
+        deadline = Math.min(24, G.roundIdx + 4);
+        targetVal = specTotal;
+        d.morale = Math.min(100, d.morale + 6);
+      } else if (type === 'TOP_FINISH') {
+        label = `3R 이내 P${targetPos} 이내 피니시 달성`;
+        deadline = Math.min(24, G.roundIdx + 3);
+        targetVal = targetPos;
+        d.morale = Math.min(100, d.morale + 5);
+      } else {
+        label = '향후 3R 동안 전략 우선권 보장';
+        deadline = Math.min(24, G.roundIdx + 3);
+        targetVal = 1;
+        d.morale = Math.min(100, d.morale + 10);
+        getPlayerDrivers().forEach(o => { if (o.id !== d.id) o.morale = Math.max(25, o.morale - 4); });
+      }
+      G.promises.push({ id: `pr_${Date.now()}`, driverId: d.id, driverName: d.name, type, label, startRound: G.roundIdx + 1, deadlineRound: deadline, status: 'ACTIVE', targetVal });
+      SFX.confirm(); closeModal(); showToast(`${d.name}에게 약속 완료: ${label}`, 'success'); autoSave(); render();
+    };
+
+    window._driverQuickTalk = function (driverId, tone) {
+      ensureGameDefaults();
+      const d = G.drivers.find(x => x.id === driverId);
+      if (!d) return;
+      const mgmt = (G.manager.attrs && G.manager.attrs.management) || 60;
+      const bonus = mgmt >= 72 ? 2 : 0;
+      let msg = '';
+      if (tone === 'praise') {
+        d.morale = Math.min(100, d.morale + 6 + bonus);
+        msg = `${d.name}: “믿어주셔서 감사합니다 감독님. 트랙에서 보답하겠습니다!” (사기 +${6 + bonus})`;
+      } else if (tone === 'demand') {
+        if (d.morale >= 55 || mgmt >= 68) {
+          d.morale = Math.min(100, d.morale + 4 + bonus);
+          d.xp = Math.min(25, d.xp + 2);
+          msg = `${d.name}: “알겠습니다. 다음 세션에선 확실히 페이스를 끌어올리죠.” (사기 +${4 + bonus} · XP +2)`;
+        } else {
+          d.morale = Math.max(20, d.morale - 5);
+          msg = `${d.name}: “지금 차 상태를 보시고 그런 말씀을 하시는 겁니까?” (사기 -5)`;
+        }
+      } else {
+        d.morale = Math.min(100, d.morale + 5 + bonus);
+        msg = `${d.name}: “부담이 한결 줄어드네요. 제 페이스대로 차분히 몰아보겠습니다.” (사기 +${5 + bonus})`;
+      }
+      d._lastTalkRound = G.roundIdx;
+      G.manager.xp = (G.manager.xp || 0) + 4;
+      SFX.confirm(); closeModal(); showToast(msg, 'info'); autoSave(); render();
+    };
+
+    window._doPreRaceTalk = function (tone) {
+      ensureGameDefaults();
+      if (!G.weekend) return;
+      const mgmt = (G.manager.attrs && G.manager.attrs.management) || 60;
+      const bonus = mgmt >= 70 ? 2 : 0;
+      let label = '';
+      if (tone === 'inspire') {
+        getPlayerDrivers().forEach(d => d.morale = Math.min(100, d.morale + 5 + bonus));
+        G.weekend.preTalkBuff = { paceDelta: -0.06, label: '차분한 격려 (사기 상승 · 페이스 안정)' };
+        label = '차분한 격려 브리핑 완료! 두 드라이버 사기가 올랐습니다.';
+      } else if (tone === 'fireup') {
+        getPlayerDrivers().forEach(d => d.morale = Math.min(100, d.morale + 3 + bonus));
+        G.weekend.preTalkBuff = { paceDelta: -0.14, label: '공격적 채찍질 (초반 페이스 강화)' };
+        label = '강력한 동기부여 완료! 드라이버들이 공격적인 페이스에 돌입합니다.';
+      } else {
+        getPlayerDrivers().forEach(d => d.morale = Math.min(100, d.morale + 6 + bonus));
+        G.weekend.preTalkBuff = { paceDelta: -0.04, label: '부담 덜어주기 (실수 억제 · 사기 회복)' };
+        label = '부담 완화 브리핑 완료! 드라이버들이 편안한 멘탈로 그리드에 섭니다.';
+      }
+      G.weekend.preTalkDone = true;
+      G.manager.xp = (G.manager.xp || 0) + 3;
+      SFX.confirm(); showToast(label, 'success'); autoSave(); render();
+    };
+
+    window._doPostRaceTalk = function (tone) {
+      ensureGameDefaults();
+      if (!G.weekend || !G.weekend.lastRaceResult || G.weekend.lastRaceResult.postTalkDone) return;
+      const res = G.weekend.lastRaceResult;
+      const bestPos = (res.raceCtx && res.raceCtx.bestPos) || 12;
+      let msg = '';
+      if (tone === 'praise') {
+        getPlayerDrivers().forEach(d => d.morale = Math.min(100, d.morale + (bestPos <= 10 ? 7 : 4)));
+        msg = '라커룸 칭찬 완료! 팀 분위기가 화기애애해졌습니다.';
+      } else if (tone === 'analyze') {
+        getPlayerDrivers().forEach(d => { d.morale = Math.min(100, d.morale + 3); d.xp = Math.min(25, d.xp + 2); });
+        G.manager.xp = (G.manager.xp || 0) + 5;
+        msg = '냉정한 데이터 복기 완료! 드라이버 XP +2, 감독 XP +5.';
+      } else {
+        if (bestPos > 10) {
+          getPlayerDrivers().forEach(d => { d.morale = Math.max(25, d.morale - 3); d.xp = Math.min(25, d.xp + 3); });
+          G.boardConfidence = Math.min(100, G.boardConfidence + 2);
+          msg = '강한 질책으로 긴장감을 불어넣었습니다. (보드 신뢰도 +2 · 드라이버 XP +3)';
+        } else {
+          getPlayerDrivers().forEach(d => d.morale = Math.max(25, d.morale - 7));
+          msg = '좋은 성적에도 질책하자 드라이버들이 불만을 표했습니다. (사기 -7)';
+        }
+      }
+      res.postTalkDone = true;
+      res.postTalkMsg = msg;
+      SFX.confirm(); showToast(msg, 'info'); autoSave(); render();
+    };
+
+    window._openTrophyRoom = function () {
+      ensureGameDefaults();
+      const c = G.career;
+      const t = c.totals;
+      const unlockedSet = new Set(c.achievements || []);
+      const achHtml = ACHIEVEMENTS_CATALOG.map(a => {
+        const ok = unlockedSet.has(a.id);
+        return `
+          <div class="p-2.5 rounded border ${ok ? 'bg-amber-500/12 border-amber-400/45' : 'bg-panelLight/50 border-white/10 opacity-50'}">
+            <div class="flex items-center gap-1.5 mb-0.5">
+              <span class="${ok ? 'text-amber-300' : 'text-warmGray'}">${uiIcon(a.icon || 'trophy', 'w-3.5 h-3.5')}</span>
+              <span class="text-[11px] font-black ${ok ? 'text-warmWhite' : 'text-warmGray'}">${a.name}</span>
+            </div>
+            <div class="text-[10px] text-warmGray leading-snug">${a.desc}</div>
+          </div>
+        `;
+      }).join('');
+      const histHtml = (c.history || []).length === 0
+        ? `<div class="text-xs text-warmGray text-center py-3">아직 완주한 시즌 기록이 없습니다. 첫 시즌을 완주하고 전당에 이름을 남기세요!</div>`
+        : c.history.map(h => `
+          <div class="p-2.5 rounded bg-panelLight border border-white/10 flex items-center justify-between text-xs">
+            <div>
+              <div class="font-black text-warmWhite">${h.season} 시즌 · ${h.teamName} <span class="text-amber-300">WCC P${h.wccRank}</span></div>
+              <div class="text-[10px] text-warmGray">${h.points} pts · ${h.wins}승 · 포디움 ${h.podiums}회 · 라이벌전 ${h.rivalBeaten ? '승리' : '열세'}</div>
+            </div>
+            <div class="text-right text-[10px] text-warmGray">
+              <div>WDC: <strong class="text-warmWhite">${h.wdcWinner}</strong></div>
+              <div>WCC: <strong class="text-warmWhite">${h.wccWinner}</strong></div>
+            </div>
+          </div>
+        `).join('');
+
+      openModal(`
+        <div class="space-y-3 max-h-[82vh] overflow-y-auto pr-0.5">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-1.5 text-base font-black text-amber-300">${uiIcon('trophy', 'w-4 h-4')}<span>커리어 트로피룸 · 명예의 전당</span></div>
+            <span class="text-[11px] font-bold text-warmGray">${unlockedSet.size}/${ACHIEVEMENTS_CATALOG.length} 달성</span>
+          </div>
+          <div class="grid grid-cols-4 gap-1.5 text-center text-[10.5px]">
+            <div class="p-2 rounded bg-panelLight"><div class="text-warmGray text-[9.5px]">통산 GP</div><div class="font-black text-warmWhite text-sm">${t.races}</div></div>
+            <div class="p-2 rounded bg-panelLight"><div class="text-warmGray text-[9.5px]">우승</div><div class="font-black text-amber-300 text-sm">${t.wins}</div></div>
+            <div class="p-2 rounded bg-panelLight"><div class="text-warmGray text-[9.5px]">포디움</div><div class="font-black text-emerald-300 text-sm">${t.podiums}</div></div>
+            <div class="p-2 rounded bg-panelLight"><div class="text-warmGray text-[9.5px]">WCC 타이틀</div><div class="font-black text-f1red text-sm">${t.titlesWcc}</div></div>
+            <div class="p-2 rounded bg-panelLight"><div class="text-warmGray text-[9.5px]">언더컷</div><div class="font-black text-sky-300 text-sm">${t.undercuts}</div></div>
+            <div class="p-2 rounded bg-panelLight"><div class="text-warmGray text-[9.5px]">미션 완수</div><div class="font-black text-emerald-300 text-sm">${t.missionsDone}</div></div>
+            <div class="p-2 rounded bg-panelLight"><div class="text-warmGray text-[9.5px]">약속 완수</div><div class="font-black text-amber-300 text-sm">${t.promisesKept || 0}</div></div>
+            <div class="p-2 rounded bg-panelLight"><div class="text-warmGray text-[9.5px]">패독 결단</div><div class="font-black text-warmWhite text-sm">${t.dilemmasDone}</div></div>
+          </div>
+          <div class="space-y-1.5">
+            <div class="text-xs font-black text-warmWhite">도전과제 · 트로피</div>
+            <div class="grid grid-cols-2 gap-1.5">${achHtml}</div>
+          </div>
+          <div class="space-y-1.5">
+            <div class="text-xs font-black text-warmWhite">시즌별 커리어 아카이브</div>
+            ${histHtml}
+          </div>
+          <button onclick="closeModal()" class="w-full min-h-[40px] rounded bg-white/10 text-xs font-bold text-warmWhite">닫기</button>
+        </div>
+      `);
+    };
+
+    window._acceptPoachOffer = function (newTeamId) {
+      ensureGameDefaults();
+      const nt = G.teams.find(t => t.id === newTeamId);
+      if (!nt) return;
+      G._poachTargetTeamId = newTeamId;
+      unlockAchievement('BIG_TEAM_OFFER');
+      openManagerContractModal(newTeamId, G.managerName, `${getPlayerTeam().name}에서 이적`, true, G.manager);
+    };
+
+    function getSeasonPoachOffers(myRank) {
+      ensureGameDefaults();
+      const rep = (G.manager && G.manager.rep) || 50;
+      const myTeam = getPlayerTeam();
+      const hitTarget = myRank <= myTeam.targetRank;
+      if (!hitTarget && rep < 68) return [];
+      const candidates = G.teams.filter(t => t.id !== G.teamId).filter(t => {
+        if (rep >= 78 || myRank <= 3) return t.tier >= 2;
+        if (rep >= 62 || hitTarget) return t.targetRank <= myTeam.targetRank + 1;
+        return t.tier <= 2;
+      });
+      return shuffleArray(candidates).slice(0, 2);
+    }
+
+    function triggerRaceHighlight(type, title, sub, driverCode) {
+      if (!raceSim || raceSim._fastSim) return;
+      const now = Date.now();
+      if (raceSim._lastHlTime && now - raceSim._lastHlTime < 2200 && type === 'OVERTAKE') return;
+      raceSim._lastHlTime = now;
+      raceSim.highlightBanner = { type, title, sub, driverCode, until: now + 2900 };
+      const el = document.getElementById('race-highlight-banner');
+      if (el) {
+        const theme = type === 'UNDERCUT'
+          ? 'bg-emerald-950/92 border-emerald-400 text-emerald-200'
+          : (type === 'STRATEGY'
+            ? 'bg-amber-950/92 border-amber-400 text-amber-200'
+            : (type === 'FINAL_LAP'
+              ? 'bg-red-950/95 border-red-400 text-red-100'
+              : 'bg-[#14161D]/92 border-white/60 text-warmWhite'));
+        el.className = `pointer-events-none absolute top-1.5 left-1.5 right-16 px-2.5 py-1.5 rounded-md border backdrop-blur-md shadow-xl hl-toast-anim ${theme}`;
+        el.innerHTML = `<div class="text-[9px] font-black tracking-wider uppercase opacity-90">${title}</div><div class="text-[11px] font-black truncate text-white">${sub}</div>`;
+        el.style.display = 'block';
+        clearTimeout(window._hlHideTimer);
+        window._hlHideTimer = setTimeout(() => {
+          const b = document.getElementById('race-highlight-banner');
+          if (b) b.style.display = 'none';
+        }, 2850);
+      }
+      if (type === 'UNDERCUT' || type === 'STRATEGY') SFX.confirm();
+    }
+
     function ensureGameDefaults() {
       if (!G) return;
       if (!G.manager) {
@@ -712,6 +1202,26 @@
           title: '차기 시즌 에어로 다운포스 -8% 규정 개편 & 코스트 캡 +$10M',
           desc: '통과 시 내년 전 팀 기본 다운포스가 8% 하향(차기 연구 비중 급상승)되고, 코스트 캡이 $225M으로 확대됩니다.',
           voted: false, playerVote: null, passed: null
+        };
+      }
+      if (!G.manager.attrs) {
+        const baseAttr = pTeam && pTeam.tier === 3 ? 66 : (pTeam && pTeam.tier === 2 ? 60 : 56);
+        G.manager.attrs = { strategy: baseAttr, management: baseAttr, negotiation: baseAttr - 2, media: baseAttr - 2 };
+      }
+      if (G.manager.xp === undefined) G.manager.xp = 10;
+      if (!G.rivalry) {
+        G.rivalry = { teamId: pickSeasonRivalTeam(G.teamId), tension: 50, h2hPlayer: 0, h2hRival: 0, currentMission: null };
+      }
+      if (!G.rivalry.currentMission || G.rivalry.currentMission.round !== (G.roundIdx + 1)) {
+        G.rivalry.currentMission = generateGpMission(G.roundIdx);
+      }
+      if (!G.dilemma) G.dilemma = { active: null, lastRound: -2, historyIds: [] };
+      if (!G.promises) G.promises = [];
+      if (!G.career) {
+        G.career = {
+          history: [],
+          totals: { races: 0, wins: 0, podiums: 0, poles: 0, undercuts: 0, missionsDone: 0, dilemmasDone: 0, promisesKept: 0, titlesWcc: 0, titlesWdc: 0 },
+          achievements: []
         };
       }
     }
@@ -843,6 +1353,7 @@
         }
       };
 
+      ensureGameDefaults();
       applyTeamTheme(playerTeam.color);
       autoSave(); SFX.confirm(); render();
     }
@@ -2236,7 +2747,8 @@
         if (c.ersBattery <= 4 && (c.ersMode === 2 || c.ersMode === 3)) ersEffect = 0.14;
 
         const puPen = drv.pu.ice.cond < 40 ? (40 - drv.pu.ice.cond) * 0.032 : 0;
-        const formRace = getWeekendForm(drv, rd) * 0.65 + (c.mentalTiltLaps > 0 ? 0.35 : 0);
+        const talkPace = (c.isPlayer && G.weekend && G.weekend.preTalkBuff) ? (G.weekend.preTalkBuff.paceDelta || 0) : 0;
+        const formRace = getWeekendForm(drv, rd) * 0.65 + (c.mentalTiltLaps > 0 ? 0.35 : 0) + talkPace;
         const dirtyAirPen = (rankIdx > 0 && sim.trackStatus === 'GREEN' && c.interval > 0.1 && c.interval < 1.35 && c.ersMode !== 3) ? 0.16 : 0;
 
         // Realistic Race Pace with weekend form, lap-to-lap execution jitter & dirty air
@@ -2362,14 +2874,49 @@
         if (a.finished && b.finished) return a.finishTime - b.finishTime;
         return b.totalDist - a.totalDist;
       });
+      const rivalTid = G.rivalry && G.rivalry.teamId;
       sorted.forEach((c, idx) => {
+        const prevPos = c.pos || (idx + 1);
         c.pos = idx + 1;
         if (idx === 0 || c.dnf) { c.gapToLeader = 0; c.interval = 0; }
         else {
           c.gapToLeader = Math.max(0, +((sorted[0].totalDist - c.totalDist) * rd.baseLap).toFixed(3));
           c.interval = Math.max(0, +((sorted[idx - 1].totalDist - c.totalDist) * rd.baseLap).toFixed(3));
         }
+        // V26 Dopamine Highlights (Player Cars)
+        if (c.isPlayer && !c.dnf && !c.inPit && sim.currentLap >= 2) {
+          if (c.pos < prevPos && prevPos <= 22) {
+            const passed = sorted[c.pos]; // car now immediately behind
+            const passedRival = passed && passed.teamId === rivalTid;
+            // Undercut check: pitted within last 4 laps and jumped ahead of pre-pit position or a pitting car
+            if (c._pitLap && (sim.currentLap - c._pitLap) <= 4 && c.pos < (c._prePitPos || 99) && !c._undercutCountedLap) {
+              c._undercutCountedLap = sim.currentLap;
+              c._flashUntil = Date.now() + 3000;
+              if (G.career) { G.career.totals.undercuts = (G.career.totals.undercuts || 0) + 1; if (G.career.totals.undercuts >= 3) unlockAchievement('UNDERCUT_MASTER'); }
+              sim.eventsLog.unshift({ lap: sim.currentLap, text: `[언더컷 성공] ${c.code} → P${c.pos}! 피트월 전략 완벽 적중!` });
+              triggerRaceHighlight('UNDERCUT', 'UNDERCUT SUCCESS · 피트월 적중', `${c.code} → P${c.pos} 클린에어 확보!`, c.code);
+            } else if (c._pitUnderSpecial && c._pitLap && (sim.currentLap - c._pitLap) <= 4 && (c._prePitPos - c.pos) >= 2 && !c._stratShown) {
+              c._stratShown = true;
+              c._flashUntil = Date.now() + 3200;
+              sim.playerStrategyMasterclass = true;
+              sim.eventsLog.unshift({ lap: sim.currentLap, text: `[승부수 적중] ${c.code} +${c._prePitPos - c.pos}계단 점프! (P${c.pos})` });
+              triggerRaceHighlight('STRATEGY', 'STRATEGY MASTERCLASS · 승부수 적중', `${c.code} +${c._prePitPos - c.pos}계단 점프 → P${c.pos}!`, c.code);
+            } else if ((c.pos <= 10 || passedRival) && passed && !passed.inPit) {
+              c._flashUntil = Date.now() + 2200;
+              const tag = passedRival ? 'RIVAL OVERTAKE · 라이벌 추월!' : 'OVERTAKE · 추월 성공';
+              sim.eventsLog.unshift({ lap: sim.currentLap, text: `[추월] ${c.code}, ${passed.code} 제치고 P${c.pos}!` });
+              triggerRaceHighlight('OVERTAKE', tag, `${c.code} → P${c.pos} (${passed.code} 추월)`, c.code);
+            }
+          }
+        }
       });
+      if (!sim._finalLapAlerted && sim.currentLap >= sim.totalLaps && sim.totalLaps > 1) {
+        sim._finalLapAlerted = true;
+        const leadP = sorted.find(x => x.isPlayer && !x.dnf);
+        if (leadP && (leadP.pos <= 5 || leadP.interval <= 2.0)) {
+          triggerRaceHighlight('FINAL_LAP', 'FINAL LAP · 파이널 랩', `${leadP.code} P${leadP.pos} — 체커드 플래그까지 마지막 1랩!`, leadP.code);
+        }
+      }
 
       const allDone = sim.cars.every(c => c.dnf || c.finished);
       if (allDone || (sorted[0] && sorted[0].finished && sim.elapsedSec - sorted[0].finishTime > 12)) {
@@ -2408,6 +2955,11 @@
     }
 
     function enterPitBox(c, sim) {
+      if (c.isPlayer) {
+        c._prePitPos = c.pos;
+        c._pitLap = sim.currentLap;
+        c._pitUnderSpecial = (sim.trackStatus === 'SC' || sim.trackStatus === 'VSC' || (sim.trackWater >= 0.6 && ['I', 'W'].includes(c.nextCompound)));
+      }
       const rd = sim.circuit, team = G.teams.find(t => t.id === c.teamId);
       const pitLv = team.facilities ? team.facilities.pitCrew : 3;
       const baseStop = 2.9 - (pitLv - 1) * 0.16;
@@ -3070,8 +3622,98 @@
         dnfCode: dnfCar ? dnfCar.code : null, dnfReason: dnfCar ? (dnfCar.dnfReason || '리타이어') : null,
         penCode: penCar ? penCar.code : null, penSec: penCar ? ((penCar.totalPenaltyReceived || 0) + (penCar.compoundPenalty ? 30 : 0)) : 0
       };
+      // V26: Evaluate GP Mission, Rivalry H2H, Driver Promises, Achievements & Career Totals
+      ensureGameDefaults();
+      const v26Summary = { missionMsg: null, missionSuccess: false, rivalMsg: null, rivalWon: false, promiseMsgs: [] };
+      const ct = G.career.totals;
+      ct.races = (ct.races || 0) + 1;
+      if (playerWin) { ct.wins = (ct.wins || 0) + 1; unlockAchievement('FIRST_WIN'); }
+      const pPods = pRes.filter(c => !c.dnf && c.pos <= 3).length;
+      if (pPods > 0) { ct.podiums = (ct.podiums || 0) + pPods; unlockAchievement('FIRST_PODIUM'); }
+      if (pPods >= 2) unlockAchievement('DOUBLE_PODIUM');
+      if (playerPts > 0) unlockAchievement('FIRST_POINTS');
+      if (raceSim.playerStrategyMasterclass) {
+        G.fanMood = Math.min(99, G.fanMood + 5);
+        G.mediaRep = Math.min(99, G.mediaRep + 4);
+        unlockAchievement('RAIN_GAMBLER');
+      }
+      G.manager.xp = (G.manager.xp || 0) + (playerWin ? 16 : (playerPodium ? 10 : (playerPts > 0 ? 6 : 2)));
+
+      // Rivalry H2H
+      const rTid = G.rivalry.teamId;
+      const rivalTeamObj = G.teams.find(t => t.id === rTid);
+      const rRes = results.filter(c => c.teamId === rTid && !c.dnf).sort((a, b) => a.pos - b.pos);
+      const rivalBest = rRes[0] ? rRes[0].pos : 22;
+      if (bestPos < rivalBest) {
+        G.rivalry.h2hPlayer += 1;
+        G.rivalry.tension = Math.min(100, G.rivalry.tension + 6);
+        v26Summary.rivalWon = true;
+        v26Summary.rivalMsg = `라이벌 ${rivalTeamObj ? rivalTeamObj.name : ''} 제압! (P${bestPos} vs P${rivalBest}) · 시즌 H2H ${G.rivalry.h2hPlayer}:${G.rivalry.h2hRival}`;
+        if (G.rivalry.h2hPlayer >= 5) unlockAchievement('RIVAL_CRUSHER');
+      } else {
+        G.rivalry.h2hRival += 1;
+        G.rivalry.tension = Math.min(100, G.rivalry.tension + 4);
+        v26Summary.rivalMsg = `라이벌 ${rivalTeamObj ? rivalTeamObj.name : ''}에게 열세 (P${bestPos} vs P${rivalBest}) · 시즌 H2H ${G.rivalry.h2hPlayer}:${G.rivalry.h2hRival}`;
+      }
+
+      // Per-GP Tactical Mission check
+      const gm = G.rivalry.currentMission;
+      if (gm && !gm.checked) {
+        gm.checked = true;
+        let ok = false;
+        if (gm.id === 'BEAT_RIVAL') ok = bestPos < rivalBest;
+        else if (gm.id === 'CLEAN_FINISH') ok = !anyDnf;
+        else if (gm.id === 'TOP_FINISH') ok = bestPos <= (gm.targetPos || 10);
+        else if (gm.id === 'DOUBLE_POINTS') ok = pRes.length >= 2 && pRes.every(c => !c.dnf && c.pos <= (gm.targetPos || 10));
+        else if (gm.id === 'GRID_GAIN') ok = pRes.some(c => !c.dnf && ((c.gridPos || c.pos) - c.pos) >= 3);
+        gm.completed = ok;
+        if (ok) {
+          G.cash = +(G.cash + gm.rewardCash).toFixed(2);
+          G.manager.rep = Math.min(99, G.manager.rep + gm.rewardRep);
+          G.manager.xp = (G.manager.xp || 0) + 10;
+          getPlayerDrivers().forEach(d => d.morale = Math.min(100, d.morale + gm.rewardMorale));
+          ct.missionsDone = (ct.missionsDone || 0) + 1;
+          if (ct.missionsDone >= 5) unlockAchievement('MISSION_STREAK');
+          v26Summary.missionSuccess = true;
+          v26Summary.missionMsg = `미션 완수: ${gm.title} (+${fmtMoney(gm.rewardCash)} · 평판 +${gm.rewardRep} · 사기 +${gm.rewardMorale})`;
+        } else {
+          v26Summary.missionMsg = `미션 미달성: ${gm.title}`;
+        }
+      }
+
+      // Evaluate Driver Promises (FM Dynamics)
+      const curSpecTotal = Object.values(G.partInventory).reduce((s, arr) => s + arr.length, 0);
+      (G.promises || []).forEach(pr => {
+        if (pr.status !== 'ACTIVE') return;
+        const drv = G.drivers.find(d => d.id === pr.driverId);
+        const drvRes = results.find(c => c.driverId === pr.driverId);
+        let kept = false, broken = false;
+        if (pr.type === 'UPGRADE_CAR') {
+          if (curSpecTotal > pr.targetVal) kept = true;
+          else if ((G.roundIdx + 1) >= pr.deadlineRound) broken = true;
+        } else if (pr.type === 'TOP_FINISH') {
+          if (drvRes && !drvRes.dnf && drvRes.pos <= pr.targetVal) kept = true;
+          else if ((G.roundIdx + 1) >= pr.deadlineRound) broken = true;
+        } else if (pr.type === 'NO1_PRIORITY') {
+          if ((G.roundIdx + 1) >= pr.deadlineRound) kept = true;
+        }
+        if (kept) {
+          pr.status = 'KEPT';
+          if (drv) drv.morale = Math.min(100, drv.morale + 12);
+          G.manager.xp = (G.manager.xp || 0) + 12;
+          ct.promisesKept = (ct.promisesKept || 0) + 1;
+          if (ct.promisesKept >= 2) unlockAchievement('PROMISE_KEEPER');
+          v26Summary.promiseMsgs.push({ ok: true, text: `${pr.driverName} 약속 완수 (${pr.label}) → 사기 +12` });
+        } else if (broken) {
+          pr.status = 'BROKEN';
+          if (drv) drv.morale = Math.max(18, drv.morale - 14);
+          G.news.unshift({ date: rd.date, outlet: 'Motorsport.com', title: `${pr.driverName}, 감독의 약속 불이행에 불만 폭발`, body: `${pr.label} 약속이 지켜지지 않으며 라커룸에 긴장감이 감돌고 있습니다.` });
+          v26Summary.promiseMsgs.push({ ok: false, text: `${pr.driverName} 약속 파기 (${pr.label}) → 사기 -14` });
+        }
+      });
+
       G.weekend.lastRaceResult = {
-        round: rd.round, name: rd.name,
+        round: rd.round, name: rd.name, v26Summary,
         results: results.map(c => ({ driverId: c.driverId, teamId: c.teamId, pos: c.pos, code: c.code, teamColor: c.teamColor, isPlayer: c.isPlayer, dnf: c.dnf, finishTime: c.finishTime || 0, unservedPenalty: c.unservedPenalty || 0, totalPenalty: c.totalPenaltyReceived || 0, compoundPenalty: !!c.compoundPenalty, gap: c.pos === 1 ? 'WINNER' : (c.dnf ? 'DNF' : `+${c.gapToLeader.toFixed(1)}s${c.unservedPenalty ? ` (+${c.unservedPenalty}s)` : ''}${c.compoundPenalty ? ' (+30s)' : ''}`), stops: c.pitStops, pts: !c.dnf && c.pos <= 10 ? RACE_POINTS[c.pos - 1] : 0 })),
         raceCtx,
         appealDone: false,
@@ -3625,7 +4267,14 @@
 
     function updateRaceLiveDOM() {
       if (!raceSim) return;
-      const lapEl = document.getElementById('hud-lap'); if (lapEl) lapEl.textContent = `LAP ${raceSim.currentLap}/${raceSim.totalLaps}`;
+      const lapEl = document.getElementById('hud-lap');
+      if (lapEl) {
+        if (raceSim.currentLap >= raceSim.totalLaps && raceSim.totalLaps > 1) {
+          lapEl.innerHTML = `<span class="px-1.5 py-0.5 rounded bg-f1red text-white text-[10px] font-black final-lap-pill">FINAL LAP</span>`;
+        } else {
+          lapEl.textContent = `LAP ${raceSim.currentLap}/${raceSim.totalLaps}`;
+        }
+      }
       const cpEl = document.getElementById('canvas-pill'); if (cpEl) cpEl.textContent = `L${raceSim.currentLap}/${raceSim.totalLaps} · ${raceSim.trackStatus}`;
       const waterEl = document.getElementById('hud-water'); if (waterEl) waterEl.innerHTML = `${raceSim.isRaining ? uiIcon('rain', 'w-3.5 h-3.5 text-sky-300') : uiIcon('sun', 'w-3.5 h-3.5 text-amber-300')} <span>${raceSim.trackWater.toFixed(1)}mm</span>`;
       const statusEl = document.getElementById('hud-status');
@@ -3642,7 +4291,7 @@
           const val = G.towerMetric === 'GAP' ? c.gapToLeader : c.interval;
           const gapTxt = c.dnf ? 'OUT' : (c.inPit ? 'PIT' : (c.pos === 1 ? '—' : `+${val.toFixed(1)}`));
           return `
-            <div class="flex items-center justify-between px-1.5 py-[3.5px] text-[10px] leading-tight border-b border-white/5 ${c.isPlayer ? 'bg-white/15 font-black text-white' : 'text-warmWhite/90'} ${c.dnf ? 'opacity-35' : ''}">
+            <div class="flex items-center justify-between px-1.5 py-[3.5px] text-[10px] leading-tight border-b border-white/5 ${(c._flashUntil && Date.now() < c._flashUntil) ? 'bg-emerald-500/35 border-l-2 border-l-emerald-400 font-black text-white' : (c.isPlayer ? 'bg-white/15 font-black text-white' : 'text-warmWhite/90')} ${c.dnf ? 'opacity-35' : ''}">
               <div class="flex items-center gap-1 min-w-0">
                 <span class="w-3.5 text-right font-mono text-[9.5px] text-warmGray">${c.pos}</span>
                 ${teamLogoSvg(c.teamId || c.teamShort, 'sm')}
@@ -4295,6 +4944,9 @@
       comment: '<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>',
       alert: '<path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
       target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/>',
+      briefcase: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M3 13h18"/>',
+      zap: '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
+      check: '<polyline points="20 6 9 17 4 12"/>',
       clipboard: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4.5h6"/><path d="M9 10h6"/><path d="M9 14h4"/>',
       star: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
       sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>',
@@ -4476,10 +5128,37 @@
       const stTab = G.homeStandingTab || 'wcc';
       const myRank = sortedTeams.findIndex(t => t.id === G.teamId) + 1;
       const dLeft = Math.max(0, daysBetween(G.date, addDays(rd.date, -2)));
+      ensureGameDefaults();
       const capPct = Math.min(100, Math.round((G.costCapUsed / G.costCapLimit) * 100));
+      const rivalTeam = G.teams.find(t => t.id === G.rivalry.teamId) || G.teams.find(t => t.id !== G.teamId);
+      const gm = G.rivalry.currentMission;
+      const bGrade = getGradeFromScore(G.boardConfidence);
+      const fGrade = getGradeFromScore(G.fanMood);
+      const vision = TEAM_VISIONS[G.teamId] || TEAM_VISIONS.haas;
+      const activeDil = G.dilemma && G.dilemma.active ? DILEMMA_POOL.find(d => d.id === G.dilemma.active.id) : null;
 
       return `
         <div class="p-3.5 space-y-3.5">
+          ${activeDil ? `
+            <div class="f1-card p-3.5 border-amber-400/65 bg-gradient-to-br from-amber-950/45 to-[#171614] space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="px-2 py-0.5 rounded bg-amber-500 text-black text-[10px] font-black">패독 돌발 이벤트 · ${activeDil.tag}</span>
+                <span class="text-[10px] text-amber-300 font-bold">감독 결단 필요</span>
+              </div>
+              <div>
+                <h3 class="text-sm font-black text-warmWhite">${activeDil.title}</h3>
+                <p class="text-[11px] text-warmGray mt-1 leading-relaxed">${activeDil.desc}</p>
+              </div>
+              <div class="space-y-1.5">
+                ${activeDil.choices.map((ch, idx) => `
+                  <button onclick="window._resolveDilemma(${idx})" class="w-full p-2.5 rounded bg-[#141312] border border-white/15 hover:border-amber-400 text-left">
+                    <div class="text-xs font-bold text-warmWhite">${ch.label}</div>
+                    <div class="text-[10px] text-amber-300 mt-0.5">${ch.effectText}</div>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          ` : ''}
           ${G.boardConfidence <= 25
             ? `<div class="p-3 rounded bg-red-950/85 border border-red-500/70 text-xs text-red-200 font-bold">${uiIcon('alert', 'w-3.5 h-3.5 mr-1 text-red-400')}경질 최후통첩! 보드 신뢰도 ${G.boardConfidence}% — 순위 반등 실패 시 곧 해임됩니다. (재정·시설 → 감독 커리어에서 자비 사기 진작 가능)</div>`
             : (G.boardConfidence <= 40 ? `<div class="p-3 rounded bg-amber-950/75 border border-amber-400/60 text-xs text-amber-200 font-semibold">${uiIcon('alert', 'w-3.5 h-3.5 mr-1 text-amber-300')}보드진 주의 경고! 신뢰도 ${G.boardConfidence}% — 목표(P${team.targetRank}) 달성을 위해 반등이 필요합니다.</div>` : '')}
@@ -4491,8 +5170,50 @@
             </div>
             <div class="grid grid-cols-3 divide-x divide-white/10 rounded-lg bg-[#141312] border border-white/10 py-2 text-center">
               <div class="px-1"><div class="text-[10px] text-warmGray">컨스트럭터</div><div class="text-sm font-black tabular-nums">P${myRank} <span class="text-[10px] text-warmGray font-normal">${team.points}pt</span></div></div>
-              <div class="px-1"><div class="text-[10px] text-warmGray">보드 신뢰도</div><div class="text-sm font-black tabular-nums ${G.boardConfidence > 50 ? 'text-emerald-300' : 'text-amber-300'}">${G.boardConfidence}%</div></div>
+              <div class="px-1"><div class="text-[10px] text-warmGray">이사회 · 팬</div><div class="text-xs font-black flex items-center justify-center gap-1 mt-0.5"><span class="px-1.5 py-0.2 rounded border text-[10px] ${bGrade.cls}">${bGrade.grade}</span><span class="px-1.5 py-0.2 rounded border text-[10px] ${fGrade.cls}">${fGrade.grade}</span></div></div>
               <div class="px-1"><div class="text-[10px] text-warmGray">코스트 캡</div><div class="text-sm font-black tabular-nums ${capPct > 90 ? 'text-red-400' : 'text-warmWhite'}">${capPct}%</div></div>
+            </div>
+          </div>
+
+          <!-- V26 Rivalry & Per-GP Mission Card -->
+          <div class="f1-card p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center"><span class="section-marker"></span><h3 class="text-xs font-bold">시즌 라이벌전 · R${rd.round} 전술 미션</h3></div>
+              <button onclick="window._openTrophyRoom()" class="px-2 py-0.5 rounded bg-amber-500/15 border border-amber-400/40 text-[10px] font-black text-amber-300 inline-flex items-center gap-1">${uiIcon('trophy', 'w-3 h-3')}트로피룸 (${(G.career.achievements || []).length}/${ACHIEVEMENTS_CATALOG.length})</button>
+            </div>
+            <div class="p-2.5 rounded bg-[#141312] border border-white/10 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5 min-w-0">
+                ${teamLogoSvg(team.id, 'sm')}<span class="text-xs font-black truncate">${team.short}</span>
+                <span class="px-1.5 py-0.5 rounded bg-white/10 text-[11px] font-black tabular-nums">${G.rivalry.h2hPlayer} : ${G.rivalry.h2hRival}</span>
+                ${rivalTeam ? teamLogoSvg(rivalTeam.id, 'sm') : ''}<span class="text-xs font-bold text-warmGray truncate">${rivalTeam ? rivalTeam.short : ''}</span>
+              </div>
+              <div class="text-right shrink-0">
+                <div class="text-[9.5px] text-warmGray">라이벌 열기</div>
+                <div class="text-[11px] font-black text-f1red tabular-nums">${G.rivalry.tension}%</div>
+              </div>
+            </div>
+            ${gm ? `
+              <div class="p-2.5 rounded bg-panelLight/80 border border-emerald-500/25 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="text-[11px] font-black text-warmWhite flex items-center gap-1">${uiIcon('target', 'w-3.5 h-3.5 text-emerald-300 shrink-0')}<span class="truncate">${gm.title}</span></div>
+                  <div class="text-[10px] text-warmGray mt-0.5">${gm.desc}</div>
+                </div>
+                <div class="text-right shrink-0">
+                  <div class="text-[10.5px] font-black text-emerald-300 tabular-nums">+${fmtMoney(gm.rewardCash)}</div>
+                  <div class="text-[9.5px] text-amber-300">평판 +${gm.rewardRep}</div>
+                </div>
+              </div>
+            ` : ''}
+          </div>
+
+          <!-- V26 Team Board Vision Card -->
+          <div class="f1-card p-3.5 space-y-2">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center"><span class="section-marker"></span><h3 class="text-xs font-bold">이사회 비전 · ${vision.motto}</h3></div>
+              <span class="text-[10px] text-warmGray">신뢰도 ${G.boardConfidence}% · 팬 ${G.fanMood}%</span>
+            </div>
+            <div class="grid grid-cols-1 gap-1">
+              ${vision.pillars.map((pl, i) => `<div class="flex items-center gap-1.5 text-[11px] text-warmWhite/90 px-2 py-1 rounded bg-[#141312] border border-white/5"><span class="text-[10px] font-black text-amber-300">0${i + 1}</span><span>${pl}</span></div>`).join('')}
             </div>
           </div>
 
@@ -4975,6 +5696,21 @@
             </div>
           `}
 
+          <div class="f1-card p-3 space-y-2">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-black inline-flex items-center gap-1">${uiIcon('megaphone', 'w-3.5 h-3.5 text-amber-300')}레이스 전 감독 브리핑 (팀 토크)</span>
+              <span class="text-[10px] ${G.weekend.preTalkDone ? 'text-emerald-300 font-bold' : 'text-warmGray'}">${G.weekend.preTalkDone ? '브리핑 완료 ✓' : '출발 전 선택'}</span>
+            </div>
+            ${G.weekend.preTalkDone ? `
+              <div class="text-[11px] text-emerald-300 font-bold">✓ ${G.weekend.preTalkBuff ? G.weekend.preTalkBuff.label : '팀 토크 적용 완료'}</div>
+            ` : `
+              <div class="grid grid-cols-3 gap-1.5">
+                <button onclick="window._doPreRaceTalk('inspire')" class="min-h-[38px] rounded bg-emerald-900/45 border border-emerald-400/40 text-[11px] font-bold text-emerald-200">차분한 격려</button>
+                <button onclick="window._doPreRaceTalk('fireup')" class="min-h-[38px] rounded bg-amber-900/45 border border-amber-400/40 text-[11px] font-bold text-amber-200">공격적 채찍질</button>
+                <button onclick="window._doPreRaceTalk('calm')" class="min-h-[38px] rounded bg-sky-900/45 border border-sky-400/40 text-[11px] font-bold text-sky-200">부담 덜어주기</button>
+              </div>
+            `}
+          </div>
           <button onclick="window._startLiveRace(${isSprint})" class="btn-racing w-full min-h-[50px] bg-f1red text-white font-black text-base rounded shadow-lg">
             <span class="inline-flex items-center justify-center gap-2"><span class="inline-flex gap-1"><span class="w-2 h-2 rounded-full bg-white"></span><span class="w-2 h-2 rounded-full bg-white"></span><span class="w-2 h-2 rounded-full bg-white"></span><span class="w-2 h-2 rounded-full bg-white"></span><span class="w-2 h-2 rounded-full bg-white"></span></span>5 RED LIGHTS · 레이스 출발</span>
           </button>
@@ -5024,6 +5760,7 @@
                 <div class="col-span-7 h-full min-h-0 flex flex-col overflow-hidden">
                   <div class="relative flex-1 min-h-0 w-full overflow-hidden">
                     <canvas id="race-canvas" class="absolute inset-0 w-full h-full block"></canvas>
+                    <div id="race-highlight-banner" style="display:none" class="pointer-events-none absolute top-1.5 left-1.5 right-16 px-2.5 py-1.5 rounded-md border backdrop-blur-md shadow-xl"></div>
                     <div id="canvas-pill" class="pointer-events-none absolute top-1.5 right-1.5 px-2 py-0.5 rounded-md bg-[#111318]/80 backdrop-blur-sm border border-white/15 shadow-lg text-[9.5px] font-mono font-black tracking-wide text-warmWhite">L${raceSim.currentLap}/${raceSim.totalLaps} · ${raceSim.trackStatus}</div>
                   </div>
                   <div id="race-radio-line" class="shrink-0 px-2 py-1 bg-[#141312] border-t border-white/10 text-[10px] text-warmWhite truncate">TEAM RADIO · 레이스 진행 중...</div>
@@ -5371,6 +6108,30 @@
             `;
           })()}
 
+          ${res.v26Summary ? `
+            <div class="f1-card p-3.5 space-y-1.5">
+              <div class="text-xs font-black text-warmWhite flex items-center gap-1">${uiIcon('target', 'w-3.5 h-3.5 text-amber-300')}미션 · 라이벌전 · 약속 결산</div>
+              ${res.v26Summary.missionMsg ? `<div class="text-[11px] font-bold ${res.v26Summary.missionSuccess ? 'text-emerald-300' : 'text-warmGray'}">${res.v26Summary.missionSuccess ? '✓' : '·'} ${res.v26Summary.missionMsg}</div>` : ''}
+              ${res.v26Summary.rivalMsg ? `<div class="text-[11px] font-bold ${res.v26Summary.rivalWon ? 'text-amber-300' : 'text-warmGray'}">${res.v26Summary.rivalWon ? '★' : '·'} ${res.v26Summary.rivalMsg}</div>` : ''}
+              ${(res.v26Summary.promiseMsgs || []).map(pm => `<div class="text-[11px] font-bold ${pm.ok ? 'text-emerald-300' : 'text-red-300'}">${pm.ok ? '✓' : '!'} ${pm.text}</div>`).join('')}
+            </div>
+          ` : ''}
+
+          <!-- Post-Race Locker Room Team Talk -->
+          <div class="f1-card p-3.5 space-y-2">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-black inline-flex items-center gap-1">${uiIcon('users', 'w-3.5 h-3.5 text-sky-300')}경기 후 라커룸 피드백 (팀 토크)</span>
+              <span class="text-[10px] text-warmGray">${res.postTalkDone ? '완료 ✓' : '선택 가능'}</span>
+            </div>
+            ${res.postTalkDone ? `<div class="text-[11px] text-emerald-300 font-bold">✓ ${res.postTalkMsg}</div>` : `
+              <div class="grid grid-cols-3 gap-1.5">
+                <button onclick="window._doPostRaceTalk('praise')" class="min-h-[38px] rounded bg-emerald-900/45 border border-emerald-400/40 text-[11px] font-bold text-emerald-200">칭찬·격려</button>
+                <button onclick="window._doPostRaceTalk('analyze')" class="min-h-[38px] rounded bg-sky-900/45 border border-sky-400/40 text-[11px] font-bold text-sky-200">냉정한 복기</button>
+                <button onclick="window._doPostRaceTalk('criticize')" class="min-h-[38px] rounded bg-red-900/45 border border-red-400/40 text-[11px] font-bold text-red-200">강한 질책</button>
+              </div>
+            `}
+          </div>
+
           <!-- Post-Race Paddock Press Conference (Dynamic Situational 3-Choice Trade-Off) -->
           ${(() => {
             const pp = res.pressPrompt || (res.pressPrompt = buildDynamicPressConference(res, getPlayerTeam()));
@@ -5405,7 +6166,16 @@
       `;
     }
     window._confirmSprintNext = function () { closeModal(); SFX.click(); initQualiSession('Q1'); };
-    window._finishPostRace = function () { if (G.roundIdx >= CALENDAR_2026.length - 1) G.phase = 'SEASON_END'; else { G.roundIdx += 1; G.phase = 'OFFTRACK'; G.weekend = null; G.activeTab = 'home'; } autoSave(); render(); };
+    window._finishPostRace = function () {
+      if (G.roundIdx >= CALENDAR_2026.length - 1) {
+        G.phase = 'SEASON_END';
+      } else {
+        G.roundIdx += 1; G.phase = 'OFFTRACK'; G.weekend = null; G.activeTab = 'home';
+        G.rivalry.currentMission = generateGpMission(G.roundIdx);
+        maybeTriggerPaddockDilemma();
+      }
+      autoSave(); render();
+    };
 
     function renderSeasonEndUI() {
       ensureGameDefaults();
@@ -5448,7 +6218,29 @@
               }).join('')}
             </div>
 
-            <button onclick="window._renewNextSeason(${wccPrize}, ${mgrBonus})" class="btn-racing w-full min-h-[46px] bg-f1red text-white font-bold text-sm rounded"><span>${G.season + 1} 시즌 감독 재협상 및 이적시장 진행 ▶</span></button>
+            ${(() => {
+              const offers = getSeasonPoachOffers(myRank);
+              if (!offers.length) return '';
+              return `
+                <div class="bg-amber-950/35 p-3 rounded border border-amber-400/45 text-left space-y-2">
+                  <div class="text-xs font-black text-amber-300 flex items-center gap-1">${uiIcon('briefcase', 'w-3.5 h-3.5')}타 팀 감독 영입 오퍼 (FM 커리어 이적)</div>
+                  <div class="text-[10.5px] text-warmGray">뛰어난 지도력을 인정받아 타 팀 이사회에서 감독 부임 제안을 보냈습니다. (감독 능력치·자산·트로피룸 유지)</div>
+                  ${offers.map(ot => `
+                    <div class="flex items-center justify-between p-2 rounded bg-asphalt/80 border border-white/10">
+                      <div class="flex items-center gap-2 min-w-0">
+                        ${teamLogoSvg(ot.id, 'sm')}
+                        <div class="min-w-0">
+                          <div class="text-xs font-black text-warmWhite truncate">${ot.name}</div>
+                          <div class="text-[10px] text-warmGray">목표 P${ot.targetRank} · 초기 예산 ${fmtMoney(ot.cash)}</div>
+                        </div>
+                      </div>
+                      <button onclick="window._acceptPoachOffer('${ot.id}')" class="shrink-0 px-2.5 py-1.5 rounded bg-amber-500 text-black text-[10.5px] font-black">이적 협상</button>
+                    </div>
+                  `).join('')}
+                </div>
+              `;
+            })()}
+            <button onclick="window._renewNextSeason(${wccPrize}, ${mgrBonus})" class="btn-racing w-full min-h-[46px] bg-f1red text-white font-bold text-sm rounded"><span>${G.season + 1} 시즌 현 팀 재협상 및 이적시장 진행 ▶</span></button>
             <button onclick="window._resetToTitle()" class="w-full min-h-[40px] rounded bg-white/10 text-xs font-bold text-warmGray">메인으로 돌아가기</button>
           </div>
         </div>
@@ -5471,6 +6263,37 @@
       G.weekend = null;
       const prevSorted = [...G.teams].sort((a, b) => b.points - a.points || b.wins - a.wins);
       const prevRank = Math.max(1, prevSorted.findIndex(t => t.id === G.teamId) + 1);
+      const prevDrvSorted = G.drivers.filter(d => d.teamId !== null).sort((a, b) => b.points - a.points || b.wins - a.wins);
+      const prevTeamObj = getPlayerTeam();
+      ensureGameDefaults();
+      G.career.history.unshift({
+        season: G.season - 1,
+        teamId: G.teamId,
+        teamName: prevTeamObj ? prevTeamObj.name : G.teamId,
+        wccRank: prevRank,
+        wccWinner: prevSorted[0] ? prevSorted[0].name : '-',
+        wdcWinner: prevDrvSorted[0] ? prevDrvSorted[0].name : '-',
+        points: prevTeamObj ? prevTeamObj.points : 0,
+        wins: prevTeamObj ? prevTeamObj.wins : 0,
+        podiums: prevTeamObj ? prevTeamObj.podiums : 0,
+        rivalBeaten: (G.rivalry.h2hPlayer || 0) >= (G.rivalry.h2hRival || 0)
+      });
+      if (prevRank === 1) {
+        G.career.totals.titlesWcc = (G.career.totals.titlesWcc || 0) + 1;
+        unlockAchievement('WCC_CHAMP');
+        if (G.career.totals.titlesWcc >= 2) unlockAchievement('DYNASTY_2');
+      }
+      if (prevDrvSorted[0] && prevDrvSorted[0].teamId === G.teamId) {
+        G.career.totals.titlesWdc = (G.career.totals.titlesWdc || 0) + 1;
+      }
+      if (G._poachTargetTeamId && G._poachTargetTeamId !== G.teamId) {
+        G.teamId = G._poachTargetTeamId;
+        G._poachTargetTeamId = null;
+        const newT = getPlayerTeam();
+        if (newT) { applyTeamTheme(newT.color); G.cash = newT.cash; G.boardConfidence = 75; }
+      }
+      G.rivalry = { teamId: pickSeasonRivalTeam(G.teamId), tension: 50, h2hPlayer: 0, h2hRival: 0, currentMission: generateGpMission(0) };
+      G.promises = [];
       G.cash = +(G.cash + wccPrize).toFixed(2);
       G.costCapLimit = 215.0;
       G.costCapUsed = 38.0;
@@ -5894,7 +6717,14 @@
             `;
             return reserveCard + getPlayerDrivers().map((d, idx) => {
               const expSoon = (d.years || 1) <= 1;
-              return `<div class="f1-card f1-card-corners p-3.5 space-y-2.5"><div class="flex justify-between items-start"><div><span class="text-[10px] px-1.5 py-0.5 rounded bg-white/10 font-mono mr-1">CAR ${idx + 1}</span><h3 class="text-base font-black inline-flex items-center">${flagSvg(d.nat)}<span>${d.name}</span></h3><div class="text-[11px] text-warmGray mt-0.5">${d.age}세 · 연봉 ${fmtMoney(d.salary)} · <span class="${expSoon ? 'text-amber-300 font-bold' : ''}">잔여 ${d.years || 1}년</span> · ${d.points} pts</div></div><div class="text-right"><div class="text-xl font-black text-emerald-300">${getDriverOvr(d)}</div><div class="text-[10px] text-warmGray">사기 ${d.morale}%</div></div></div><div class="grid grid-cols-4 gap-1.5 text-center text-[11px]"><div class="p-1.5 rounded bg-panelLight"><div class="text-warmGray text-[10px]">페이스</div><div class="font-bold">${d.stats.pace}</div></div><div class="p-1.5 rounded bg-panelLight"><div class="text-warmGray text-[10px]">추월</div><div class="font-bold">${d.stats.overtaking}</div></div><div class="p-1.5 rounded bg-panelLight"><div class="text-warmGray text-[10px]">방어</div><div class="font-bold">${d.stats.defending}</div></div><div class="p-1.5 rounded bg-panelLight"><div class="text-warmGray text-[10px]">타이어</div><div class="font-bold">${d.stats.tireMgmt}</div></div><div class="p-1.5 rounded bg-panelLight"><div class="text-warmGray text-[10px]">일관성</div><div class="font-bold">${d.stats.consistency}</div></div><div class="p-1.5 rounded bg-panelLight"><div class="text-warmGray text-[10px]">우천</div><div class="font-bold">${d.stats.wet}</div></div><div class="p-1.5 rounded bg-panelLight"><div class="text-warmGray text-[10px]">잠재력</div><div class="font-bold text-amber-300">${d.stats.growth}</div></div><div class="p-1.5 rounded bg-panelLight"><div class="text-warmGray text-[10px]">XP</div><div class="font-bold">${d.xp}/25</div></div></div><button onclick="window._openNeg('${d.id}')" class="w-full min-h-[36px] rounded text-xs font-bold border ${expSoon ? 'bg-amber-500/20 border-amber-400/60 text-amber-200' : 'bg-white/5 border-white/15 text-warmWhite'}">${expSoon ? '계약 만료 임박 — 재계약 협상' : '연봉 · 계약 연장 협상'}</button></div>`;
+              return `<div class="f1-card f1-card-corners p-3.5 space-y-2.5"><div class="flex justify-between items-start"><div><span class="text-[10px] px-1.5 py-0.5 rounded bg-white/10 font-mono mr-1">CAR ${idx + 1}</span><h3 class="text-base font-black inline-flex items-center">${flagSvg(d.nat)}<span>${d.name}</span></h3><div class="text-[11px] text-warmGray mt-0.5">${d.age}세 · 연봉 ${fmtMoney(d.salary)} · <span class="${expSoon ? 'text-amber-300 font-bold' : ''}">잔여 ${d.years || 1}년</span> · ${d.points} pts</div></div><div class="text-right"><div class="text-xl font-black text-emerald-300">${getDriverOvr(d)}</div><div class="text-[10px] text-warmGray">사기 ${d.morale}%</div></div></div><div class="grid grid-cols-4 gap-1.5 text-center text-[11px]"><div class="p-1.5 rounded bg-panelLight"><div class="text-warmGray text-[10px]">페이스</div><div class="font-bold">${d.stats.pace}</div></div><div class="p-1.5 rounded bg-panelLight"><div class="text-warmGray text-[10px]">추월</div><div class="font-bold">${d.stats.overtaking}</div></div><div class="p-1.5 rounded bg-panelLight"><div class="text-warmGray text-[10px]">방어</div><div class="font-bold">${d.stats.defending}</div></div><div class="p-1.5 rounded bg-panelLight"><div class="text-warmGray text-[10px]">타이어</div><div class="font-bold">${d.stats.tireMgmt}</div></div><div class="p-1.5 rounded bg-panelLight"><div class="text-warmGray text-[10px]">일관성</div><div class="font-bold">${d.stats.consistency}</div></div><div class="p-1.5 rounded bg-panelLight"><div class="text-warmGray text-[10px]">우천</div><div class="font-bold">${d.stats.wet}</div></div><div class="p-1.5 rounded bg-panelLight"><div class="text-warmGray text-[10px]">잠재력</div><div class="font-bold text-amber-300">${d.stats.growth}</div></div><div class="p-1.5 rounded bg-panelLight"><div class="text-warmGray text-[10px]">XP</div><div class="font-bold">${d.xp}/25</div></div></div>${(() => {
+                  const actP = (G.promises || []).find(p => p.driverId === d.id && p.status === 'ACTIVE');
+                  return actP ? `<div class="px-2 py-1 rounded bg-amber-950/50 border border-amber-400/35 text-[10px] text-amber-200 font-bold">약속 진행중: ${actP.label} (~R${actP.deadlineRound})</div>` : '';
+                })()}
+                <div class="grid grid-cols-2 gap-1.5">
+                  <button onclick="window._openDriverMeeting('${d.id}')" class="min-h-[36px] rounded text-xs font-bold bg-sky-900/45 border border-sky-400/40 text-sky-100">1:1 면담 · 약속</button>
+                  <button onclick="window._openNeg('${d.id}')" class="min-h-[36px] rounded text-xs font-bold border ${expSoon ? 'bg-amber-500/20 border-amber-400/60 text-amber-200' : 'bg-white/5 border-white/15 text-warmWhite'}">${expSoon ? '재계약 협상' : '계약 연장'}</button>
+                </div></div>`;
             }).join('');
           })() : (G.driverSubTab === 'scout' ? (() => {
             const faList = G.drivers.filter(d => d.teamId === null && !d.retired);
@@ -6239,6 +7069,38 @@
               <div class="p-1.5 rounded bg-panelLight"><div class="text-warmGray text-[9.5px]">감독 평판</div><div class="font-mono font-black text-emerald-300">${m.rep}/99</div></div>
               <div class="p-1.5 rounded bg-panelLight"><div class="text-warmGray text-[9.5px]">언론 평판</div><div class="font-mono font-black text-sky-300">${G.mediaRep}/99</div></div>
               <div class="p-1.5 rounded bg-panelLight"><div class="text-warmGray text-[9.5px]">팬 여론</div><div class="font-mono font-black text-amber-300">${G.fanMood}/99</div></div>
+            </div>
+            <button onclick="window._openTrophyRoom()" class="w-full min-h-[38px] rounded bg-amber-500/20 border border-amber-400/50 text-amber-200 text-xs font-black inline-flex items-center justify-center gap-1.5">${uiIcon('trophy', 'w-3.5 h-3.5')}커리어 트로피룸 · 도전과제 (${(G.career.achievements || []).length}/${ACHIEVEMENTS_CATALOG.length})</button>
+          </div>
+
+          <!-- 0. FM Manager RPG Attributes -->
+          <div class="f1-card p-3.5 space-y-2.5">
+            <div class="flex justify-between items-center text-xs">
+              <span class="font-black inline-flex items-center gap-1">${uiIcon('award', 'w-3.5 h-3.5 text-emerald-300')}감독 RPG 역량</span>
+              <span class="text-[11px] font-black text-amber-300 tabular-nums">보유 XP: ${m.xp || 0}</span>
+            </div>
+            <div class="space-y-2">
+              ${[
+                { k: 'strategy', name: '전략 통찰', desc: '언더컷·타이어 예측 정확도', col: 'bg-emerald-400' },
+                { k: 'management', name: '드라이버 관리', desc: '팀 토크·1:1 면담·멘탈 케어', col: 'bg-sky-400' },
+                { k: 'negotiation', name: '협상력', desc: '연봉 협상·스태프 잔류 방어', col: 'bg-amber-400' },
+                { k: 'media', name: '미디어 장악', desc: '기자회견·보드 신뢰도 방어', col: 'bg-purple-400' }
+              ].map(at => {
+                const v = (m.attrs && m.attrs[at.k]) || 60;
+                return `
+                  <div class="p-2 rounded bg-panelLight border border-white/10 space-y-1.5">
+                    <div class="flex justify-between items-center text-xs">
+                      <div><span class="font-black text-warmWhite">${at.name}</span> <span class="text-[10px] text-warmGray">${at.desc}</span></div>
+                      <span class="font-black tabular-nums text-warmWhite">${v}/99</span>
+                    </div>
+                    <div class="h-1.5 rounded-full bg-white/10 overflow-hidden"><div class="h-full ${at.col}" style="width:${v}%"></div></div>
+                    <div class="grid grid-cols-2 gap-1.5">
+                      <button onclick="window._upgradeMgrAttr('${at.k}', false)" ${(m.xp || 0) < 20 || v >= 99 ? 'disabled' : ''} class="py-1 rounded text-[10px] font-bold ${(m.xp || 0) >= 20 && v < 99 ? 'bg-emerald-700/80 text-white' : 'bg-white/5 text-warmGray opacity-50'}">XP 강화 (-20 XP)</button>
+                      <button onclick="window._upgradeMgrAttr('${at.k}', true)" ${m.wealth < 0.40 || v >= 99 ? 'disabled' : ''} class="py-1 rounded text-[10px] font-bold ${m.wealth >= 0.40 && v < 99 ? 'bg-amber-500/85 text-black' : 'bg-white/5 text-warmGray opacity-50'}">사비 연수 (-$0.40M)</button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
             </div>
           </div>
 
