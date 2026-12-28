@@ -931,7 +931,7 @@
               <button ${talkCd ? 'disabled' : ''} onclick="window._driverQuickTalk('${d.id}', 'calm')" class="min-h-[38px] rounded text-[11px] font-bold border ${talkCd ? 'opacity-40 bg-panelLight border-white/10' : 'bg-sky-900/50 border-sky-400/40 text-sky-200'}">부담 덜어주기</button>
             </div>
           </div>
-          <button onclick="closeModal()" class="w-full min-h-[38px] rounded bg-white/10 text-xs font-bold text-warmGray">닫기</button>
+          <button onclick="window._closeModal()" class="w-full min-h-[40px] rounded bg-white/10 hover:bg-white/15 text-xs font-bold text-warmWhite">닫기</button>
         </div>
       `);
     };
@@ -1078,20 +1078,24 @@
         `).join('');
 
       openModal(`
-        <div class="space-y-3 max-h-[82vh] overflow-y-auto pr-0.5">
-          <div class="flex items-center justify-between">
-            <div class="flex items-center gap-1.5 text-base font-black text-amber-300">${uiIcon('trophy', 'w-4 h-4')}<span>커리어 트로피룸 · 명예의 전당</span></div>
-            <span class="text-[11px] font-bold text-warmGray">${unlockedSet.size}/${ACHIEVEMENTS_CATALOG.length} 달성</span>
+        <div class="space-y-3.5">
+          <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-white/10">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="text-amber-300 shrink-0">${uiIcon('trophy', 'w-4 h-4')}</span>
+              <span class="text-sm font-black text-warmWhite truncate">커리어 트로피룸</span>
+              <span class="px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-400/35 text-[10px] font-bold text-amber-300 shrink-0 tabular-nums">${unlockedSet.size}/${ACHIEVEMENTS_CATALOG.length}</span>
+            </div>
+            <button onclick="window._closeModal()" class="px-2.5 py-1 rounded bg-white/10 hover:bg-white/20 text-xs font-bold text-warmWhite shrink-0">닫기</button>
           </div>
-          <div class="grid grid-cols-4 gap-1.5 text-center text-[10.5px]">
-            <div class="p-2 rounded bg-panelLight"><div class="text-warmGray text-[9.5px]">통산 GP</div><div class="font-black text-warmWhite text-sm">${t.races}</div></div>
-            <div class="p-2 rounded bg-panelLight"><div class="text-warmGray text-[9.5px]">우승</div><div class="font-black text-amber-300 text-sm">${t.wins}</div></div>
-            <div class="p-2 rounded bg-panelLight"><div class="text-warmGray text-[9.5px]">포디움</div><div class="font-black text-emerald-300 text-sm">${t.podiums}</div></div>
-            <div class="p-2 rounded bg-panelLight"><div class="text-warmGray text-[9.5px]">WCC 타이틀</div><div class="font-black text-f1red text-sm">${t.titlesWcc}</div></div>
-            <div class="p-2 rounded bg-panelLight"><div class="text-warmGray text-[9.5px]">언더컷</div><div class="font-black text-sky-300 text-sm">${t.undercuts}</div></div>
-            <div class="p-2 rounded bg-panelLight"><div class="text-warmGray text-[9.5px]">미션 완수</div><div class="font-black text-emerald-300 text-sm">${t.missionsDone}</div></div>
-            <div class="p-2 rounded bg-panelLight"><div class="text-warmGray text-[9.5px]">약속 완수</div><div class="font-black text-amber-300 text-sm">${t.promisesKept || 0}</div></div>
-            <div class="p-2 rounded bg-panelLight"><div class="text-warmGray text-[9.5px]">패독 결단</div><div class="font-black text-warmWhite text-sm">${t.dilemmasDone}</div></div>
+          <div class="grid grid-cols-4 gap-1.5 text-center">
+            <div class="p-2 rounded bg-panelLight border border-white/5"><div class="text-warmGray text-[9.5px]">통산 GP</div><div class="font-black text-warmWhite text-sm tabular-nums">${t.races}</div></div>
+            <div class="p-2 rounded bg-panelLight border border-white/5"><div class="text-warmGray text-[9.5px]">우승</div><div class="font-black text-amber-300 text-sm tabular-nums">${t.wins}</div></div>
+            <div class="p-2 rounded bg-panelLight border border-white/5"><div class="text-warmGray text-[9.5px]">포디움</div><div class="font-black text-emerald-300 text-sm tabular-nums">${t.podiums}</div></div>
+            <div class="p-2 rounded bg-panelLight border border-white/5"><div class="text-warmGray text-[9.5px]">WCC</div><div class="font-black text-f1red text-sm tabular-nums">${t.titlesWcc}</div></div>
+            <div class="p-2 rounded bg-panelLight border border-white/5"><div class="text-warmGray text-[9.5px]">언더컷</div><div class="font-black text-sky-300 text-sm tabular-nums">${t.undercuts}</div></div>
+            <div class="p-2 rounded bg-panelLight border border-white/5"><div class="text-warmGray text-[9.5px]">미션</div><div class="font-black text-emerald-300 text-sm tabular-nums">${t.missionsDone}</div></div>
+            <div class="p-2 rounded bg-panelLight border border-white/5"><div class="text-warmGray text-[9.5px]">약속</div><div class="font-black text-amber-300 text-sm tabular-nums">${t.promisesKept || 0}</div></div>
+            <div class="p-2 rounded bg-panelLight border border-white/5"><div class="text-warmGray text-[9.5px]">결단</div><div class="font-black text-warmWhite text-sm tabular-nums">${t.dilemmasDone}</div></div>
           </div>
           <div class="space-y-1.5">
             <div class="text-xs font-black text-warmWhite">도전과제 · 트로피</div>
@@ -1099,9 +1103,9 @@
           </div>
           <div class="space-y-1.5">
             <div class="text-xs font-black text-warmWhite">시즌별 커리어 아카이브</div>
-            ${histHtml}
+            <div class="space-y-1.5">${histHtml}</div>
           </div>
-          <button onclick="closeModal()" class="w-full min-h-[40px] rounded bg-white/10 text-xs font-bold text-warmWhite">닫기</button>
+          <button onclick="window._closeModal()" class="w-full min-h-[42px] rounded bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-black text-warmWhite">닫기</button>
         </div>
       `);
     };
@@ -2094,13 +2098,15 @@
           if (q.timeLeft <= 150) {
             q.sessionEnded = true;
             q.timeLeft = 0;
+            stopAllLoops();
             showToast(`[RED FLAG] 사고로 ${q.phase} 조기 종료 — 기록 없는 차량 탈락!`, 'danger');
+            SFX.alert(); render(); openQualiResultModal(); return;
           } else {
             q.timeLeft = Math.max(120, q.timeLeft - 60);
             q.paused = true;
             showToast(`[RED FLAG] 트랙 정리 후 ${fmtClock(q.timeLeft)} 남기고 재개 준비 (일시정지)`, 'danger');
+            SFX.alert(); render(); return;
           }
-          SFX.alert(); render(); return;
         }
       }
 
@@ -2151,8 +2157,9 @@
       if (q.timeLeft <= 0 && !anyPushLap) {
         q.sessionEnded = true;
         q.entries.forEach(e => { e.status = 'GARAGE'; });
+        stopAllLoops();
         showToast(`${q.phase} 체커드 플래그! 세션 종료`, 'warn');
-        SFX.alert(); render(); return;
+        SFX.alert(); render(); openQualiResultModal(); return;
       }
       if (prevTime > 0 && q.timeLeft <= 0 && anyPushLap) showToast('[체커드] 0:00 종료! 푸시 랩 진행 차량만 최종 측정!', 'warn');
       updateQualiLiveDOM();
@@ -4285,6 +4292,7 @@
 
       const towerEl = document.getElementById('broadcast-timing-tower');
       if (towerEl) {
+        const prevTowerTop = towerEl.scrollTop;
         const sorted = [...raceSim.cars].sort((a, b) => a.pos - b.pos);
         towerEl.innerHTML = sorted.map(c => {
           const t = TIRE_INFO[c.compound];
@@ -4304,6 +4312,7 @@
             </div>
           `;
         }).join('');
+        if (prevTowerTop > 0) towerEl.scrollTop = prevTowerTop;
       }
 
       const radioEl = document.getElementById('race-radio-line');
@@ -4661,6 +4670,7 @@
     window._toggleMute = function () { SFX.muted = !SFX.muted; openSaveLoadModal(); };
     window._resetToTitle = function () { stopAllLoops(); raceSim = null; G = null; closeModal(); applyTeamTheme('#E10600'); render(); };
     window._closeModal = closeModal;
+    window.closeModal = closeModal;
 
     /* =========================================================================
        11. TITLE SCREEN & MAIN SHELL RENDERING
@@ -5114,11 +5124,18 @@
        12. HOME, PRACTICE, QUALI, PRE-RACE, LIVE RACE, CAR, DRIVERS, FINANCE UIs
        ========================================================================= */
     function syncRacePauseUI() {
+      if (!raceSim) return;
       const btn = document.getElementById('race-pause-btn');
-      if (btn && raceSim) {
+      if (btn) {
         btn.textContent = raceSim.paused ? '▶' : '⏸';
-        btn.className = `min-h-[36px] rounded text-[11px] font-black border ${raceSim.paused ? 'bg-amber-500 text-black border-amber-300' : 'bg-white/10 text-warmWhite border-white/15'}`;
+        btn.className = `min-h-[34px] rounded text-[11px] font-black border ${raceSim.paused ? 'bg-amber-500 text-black border-amber-300' : 'bg-white/10 text-warmWhite border-white/15'}`;
       }
+      [1, 2, 4, 8, 16].forEach(sp => {
+        const sb = document.getElementById(`race-speed-${sp}`);
+        if (sb) {
+          sb.className = `min-h-[34px] rounded text-[11px] font-mono font-bold border ${!raceSim.paused && raceSim.speed === sp ? 'bg-f1red text-white border-red-400' : 'bg-panelLight text-warmGray border-white/10'}`;
+        }
+      });
     }
 
     function renderHomeTab() {
@@ -5769,7 +5786,7 @@
 
               <div class="shrink-0 p-1 bg-[#141312] border-t border-white/10 grid grid-cols-6 gap-1">
                 <button id="race-pause-btn" onclick="window._toggleRacePause()" class="min-h-[34px] rounded text-[11px] font-black border ${raceSim.paused ? 'bg-amber-500 text-black border-amber-300' : 'bg-white/10 text-warmWhite border-white/15'}">${raceSim.paused ? '▶' : '⏸'}</button>
-                ${speeds.map(sp => `<button onclick="window._setRaceSpeed(${sp})" class="min-h-[34px] rounded text-[11px] font-mono font-bold border ${!raceSim.paused && raceSim.speed === sp ? 'bg-f1red text-white border-red-400' : 'bg-panelLight text-warmGray border-white/10'}">${sp}x</button>`).join('')}
+                ${speeds.map(sp => `<button id="race-speed-${sp}" onclick="window._setRaceSpeed(${sp})" class="min-h-[34px] rounded text-[11px] font-mono font-bold border ${!raceSim.paused && raceSim.speed === sp ? 'bg-f1red text-white border-red-400' : 'bg-panelLight text-warmGray border-white/10'}">${sp}x</button>`).join('')}
               </div>
             </div>
           </div>
@@ -5999,8 +6016,8 @@
     }
 
     window._toggleTowerMetric = function () { G.towerMetric = G.towerMetric === 'GAP' ? 'INT' : 'GAP'; SFX.click(); render(); };
-    window._toggleRacePause = function () { if (raceSim) { raceSim.paused = !raceSim.paused; SFX.click(); render(); } };
-    window._setRaceSpeed = function (sp) { if (raceSim) { raceSim.speed = sp; raceSim.paused = false; SFX.click(); render(); } };
+    window._toggleRacePause = function () { if (raceSim) { raceSim.paused = !raceSim.paused; SFX.click(); syncRacePauseUI(); } };
+    window._setRaceSpeed = function (sp) { if (raceSim) { raceSim.speed = sp; raceSim.paused = false; SFX.click(); syncRacePauseUI(); } };
     window._toggleAutoPilot = function (did) {
       const c = raceSim.cars.find(x => x.driverId === did);
       if (c) { c.autoPilot = !c.autoPilot; showToast(`${c.code}: ${c.autoPilot ? '엔지니어 자동 조종 활성화' : '직접 수동 조종 전환'}`, 'info'); }
@@ -7795,9 +7812,11 @@
       const prevMain = document.getElementById('main-scroll');
       const prevTitle = document.getElementById('team-select-scroll');
       const prevStrat = document.getElementById('race-strategy-scroll');
+      const prevTower = document.getElementById('broadcast-timing-tower');
       const savedScroll = (!resetScroll && prevMain) ? prevMain.scrollTop : 0;
       const savedTitleScroll = (!resetScroll && prevTitle) ? prevTitle.scrollTop : 0;
       const savedStratScroll = (!resetScroll && prevStrat) ? prevStrat.scrollTop : 0;
+      const savedTowerScroll = (!resetScroll && prevTower) ? prevTower.scrollTop : 0;
 
       if (!G || !G.started) {
         root.innerHTML = renderTeamSelect();
@@ -7840,7 +7859,12 @@
 
       if (G.activeTab === 'race') {
         if (['Q1', 'Q2', 'Q3', 'SQ1', 'SQ2', 'SQ3'].includes(G.phase)) updateQualiLiveDOM();
-        if ((G.phase === 'RACE' || G.phase === 'SPRINT_RACE') && raceSim) { drawRaceCanvas(); updateRaceLiveDOM(); }
+        if ((G.phase === 'RACE' || G.phase === 'SPRINT_RACE') && raceSim) {
+          drawRaceCanvas();
+          updateRaceLiveDOM();
+          const newTower = document.getElementById('broadcast-timing-tower');
+          if (newTower && savedTowerScroll > 0) newTower.scrollTop = savedTowerScroll;
+        }
       }
     }
 
